@@ -15,6 +15,7 @@ import 'legal.dart';
 import 'notifications.dart';
 import 'l10n.dart';
 import 'errors.dart';
+import 'offline.dart';
 
 bool _googleSignInInitialized = false;
 
@@ -646,7 +647,14 @@ Future<void> confirmAndLogOut(BuildContext context) async {
   } catch (e) {
     debugPrint('Google sign-out failed: $e');
   }
-  await supabase.auth.signOut();
+  await Offline.clearAll(); // saved copies for offline use
+  try {
+    await supabase.auth.signOut();
+  } catch (e) {
+    // No internet: log out on this phone at least.
+    debugPrint('Sign out (server) failed, local only: $e');
+    await supabase.auth.signOut(scope: SignOutScope.local);
+  }
   if (context.mounted) {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const AuthScreen()),

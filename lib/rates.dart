@@ -6,6 +6,7 @@ import 'app_theme.dart';
 import 'profiles.dart';
 import 'l10n.dart';
 import 'errors.dart';
+import 'offline.dart';
 
 // ---------------- Exchange rates ----------------
 
@@ -111,8 +112,33 @@ class _ExchangeRatesScreenState extends State<ExchangeRatesScreen> {
         offset = loadedOffset;
         loading = false;
       });
+      Offline.markOnline();
+      Offline.save('rates', {'rates': grouped, 'offset': loadedOffset});
     } catch (e) {
       if (!mounted) return;
+      if (Offline.isNetworkError(e)) {
+        Offline.noteError(e);
+        // No internet: the last saved rates (with their date, so it is
+        // clear how old they are).
+        final saved = await Offline.load('rates');
+        if (!mounted) return;
+        final savedRates = <String, Map<String, Map<String, dynamic>>>{};
+        if (saved is Map && saved['rates'] is Map) {
+          for (final entry in (saved['rates'] as Map).entries) {
+            savedRates[entry.key.toString()] = offlineMapOfMaps(entry.value);
+          }
+        }
+        setState(() {
+          if (savedRates.isNotEmpty) {
+            rates = savedRates;
+            offset = asDouble(saved['offset']) ?? kDefaultParallelOffset;
+          } else {
+            errorMessage = tr('No internet. Connect to see the rates.');
+          }
+          loading = false;
+        });
+        return;
+      }
       setState(() {
         errorMessage = tr('Could not load rates: {error}', {'error': friendlyError(e, short: true)});
         loading = false;

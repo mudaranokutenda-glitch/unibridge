@@ -18,6 +18,7 @@ import 'errors.dart';
 import 'notifications.dart';
 import 'notification_check.dart';
 import 'rates.dart';
+import 'offline.dart';
 
 // ---------------- Public profile helpers ----------------
 
@@ -984,16 +985,33 @@ class _EditMyProfileScreenState extends State<EditMyProfileScreen> {
   Future<void> load() async {
     final myId = supabase.auth.currentUser!.id;
     final profiles = await fetchPublicProfiles([myId]);
-    final loadedRole = await loadMyRole();
+    var loadedRole = await loadMyRole();
     String? loadedPhone;
     try {
       loadedPhone = await loadMyPhone();
     } catch (e) {
       debugPrint('Could not load phone: $e');
     }
+    var loadedMe = profiles[myId];
+    if (loadedMe != null) {
+      // A copy for opening the app without internet.
+      Offline.save('my_profile', {
+        'me': loadedMe,
+        'role': loadedRole.role,
+        'rep_wilaya': loadedRole.repWilaya,
+      });
+    } else {
+      // No internet: my last saved profile and role.
+      final saved = await Offline.load('my_profile');
+      if (saved is Map && saved['me'] is Map) {
+        loadedMe = Map<String, dynamic>.from(saved['me'] as Map);
+        loadedRole = MyRole('${saved['role'] ?? 'student'}',
+            saved['rep_wilaya']?.toString());
+      }
+    }
     if (!mounted) return;
     setState(() {
-      me = profiles[myId];
+      me = loadedMe;
       role = loadedRole;
       phone = loadedPhone;
       loading = false;
@@ -1416,6 +1434,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
 
     // The account is gone: sign out on this phone and go to the login screen.
     NotificationCenter.stop();
+    await Offline.clearAll();
     try {
       await supabase.auth.signOut();
     } catch (e) {

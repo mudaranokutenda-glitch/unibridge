@@ -21,6 +21,7 @@ import 'app_icons.dart';
 import 'app_theme.dart';
 import 'errors.dart';
 import 'l10n.dart';
+import 'offline.dart';
 
 // ---------------- Home: bottom navigation with 4 tabs ----------------
 
@@ -95,7 +96,28 @@ class _HomeScreenState extends State<HomeScreen> {
       extendBody: true,
       // IndexedStack keeps each tab as it was when you come back to it.
       // A new language rebuilds all tabs so every text is translated.
-      body: ValueListenableBuilder<String>(
+      body: Stack(
+        children: [
+          Positioned.fill(child: tabs()),
+          // "You're offline" pill, just above the floating bar.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: MediaQuery.paddingOf(context).bottom + 14,
+            child: const Center(child: OfflinePill()),
+          ),
+        ],
+      ),
+      floatingActionButton:
+          NewRequestButton(onPressed: openPlus, selling: tab == 1),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      bottomNavigationBar:
+          AppBottomBar(selectedIndex: tab, onSelect: selectTab),
+    );
+  }
+
+  Widget tabs() {
+    return ValueListenableBuilder<String>(
         valueListenable: AppSettings.language,
         builder: (context, language, _) => KeyedSubtree(
           key: ValueKey(language),
@@ -112,12 +134,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-      ),
-      floatingActionButton:
-          NewRequestButton(onPressed: openPlus, selling: tab == 1),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar:
-          AppBottomBar(selectedIndex: tab, onSelect: selectTab),
     );
   }
 }
@@ -154,6 +170,8 @@ class _OpenRequestsScreenState extends State<OpenRequestsScreen>
   // Live updates: any change in transaction_requests reloads both lists.
   RealtimeChannel? requestsChannel;
   Timer? reloadTimer;
+  // While offline: try again every 20 seconds.
+  Timer? offlineRetry;
   // While the app is in the background, live changes don't reload anything:
   // coming back reloads once.
   bool appVisible = true;
@@ -163,6 +181,11 @@ class _OpenRequestsScreenState extends State<OpenRequestsScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     loadRequests();
+    offlineRetry = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (mounted && appVisible && Offline.isOffline.value) {
+        loadRequests(quiet: true);
+      }
+    });
     widget.reloadSignal?.addListener(reloadFromSignal);
     // An emergency alert arrived while the app is open: show the banner.
     onEmergencyAlertReceived = () => reloadSoon();
@@ -214,6 +237,7 @@ class _OpenRequestsScreenState extends State<OpenRequestsScreen>
     WidgetsBinding.instance.removeObserver(this);
     onEmergencyAlertReceived = null;
     reloadTimer?.cancel();
+    offlineRetry?.cancel();
     final channel = requestsChannel;
     if (channel != null) supabase.removeChannel(channel);
     super.dispose();
@@ -277,8 +301,32 @@ class _OpenRequestsScreenState extends State<OpenRequestsScreen>
         profiles = loadedProfiles;
         loading = false;
       });
+      Offline.markOnline();
+      // A copy for opening the app without internet.
+      Offline.save('requests', {
+        'requests': loaded,
+        'mine': mine,
+        'profiles': loadedProfiles,
+      });
     } catch (e) {
       if (!mounted) return;
+      if (Offline.isNetworkError(e)) {
+        Offline.noteError(e);
+        // No internet: show the last saved lists (if nothing is shown yet).
+        if (requests.isEmpty && myRequests.isEmpty) {
+          final saved = await Offline.load('requests');
+          if (!mounted) return;
+          if (saved is Map) {
+            setState(() {
+              requests = offlineList(saved['requests']);
+              myRequests = offlineList(saved['mine']);
+              profiles = offlineMapOfMaps(saved['profiles']);
+            });
+          }
+        }
+        setState(() => loading = false);
+        return;
+      }
       setState(() => loading = false);
       if (!quiet) {
         ScaffoldMessenger.of(context).showSnackBar(

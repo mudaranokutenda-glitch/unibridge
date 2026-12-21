@@ -1826,4 +1826,11 @@ const Map<String, String> _t = {
       "En attente de confirmation",
   "Paid":
       "Payé",
+  // ---- 21 December (2): offline ----
+  "You're offline. Showing saved information.":
+      "Vous êtes hors ligne. Informations enregistrées affichées.",
+  'No internet. Connect to see the marketplace.':
+      'Pas de connexion. Connectez-vous pour voir le marché.',
+  'No internet. Connect to see the rates.':
+      'Pas de connexion. Connectez-vous pour voir les taux.',
 };

@@ -19,6 +19,7 @@ import 'l10n.dart';
 import 'errors.dart';
 import 'notifications.dart';
 import 'association.dart';
+import 'offline.dart';
 
 // ---------------- Student space: record, results, attestation ----------------
 // Security is in sql/2026-11-05-04-student-space.sql and 05-attestations.sql.
@@ -127,9 +128,17 @@ class _StudentSpaceScreenState extends State<StudentSpaceScreen> {
     } catch (e) {
       debugPrint('Could not load the attestation status: $e');
     }
+    var loadedMe = profiles[myId];
+    if (loadedMe == null) {
+      // No internet: my name and photo saved by the Profile tab.
+      final saved = await Offline.load('my_profile');
+      if (saved is Map && saved['me'] is Map) {
+        loadedMe = Map<String, dynamic>.from(saved['me'] as Map);
+      }
+    }
     if (!mounted) return;
     setState(() {
-      me = profiles[myId];
+      me = loadedMe;
       attestationStatus = status;
     });
   }

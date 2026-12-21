@@ -8,6 +8,7 @@ import 'home.dart';
 import 'profiles.dart';
 import 'wilayas.dart';
 import 'l10n.dart';
+import 'offline.dart';
 
 // ---------------- Profile photo (shared with the My profile screen) ----------
 
@@ -172,6 +173,9 @@ class ProfileGate extends StatefulWidget {
 class _ProfileGateState extends State<ProfileGate> {
   bool loading = true;
   bool failed = false;
+  // No internet, but this account opened the app before on this phone:
+  // open it anyway with the saved information.
+  bool offlineOpen = false;
   Map<String, dynamic>? me;
   String? phone;
 
@@ -187,18 +191,34 @@ class _ProfileGateState extends State<ProfileGate> {
       failed = false;
     });
     try {
-      final p = await loadMyProfileStrict();
+      final p = await loadMyProfileStrict()
+          .timeout(const Duration(seconds: 12));
       // If the phone cannot be read (no internet), the whole check fails and
       // the "Try again" screen is shown. The phone is never skipped.
-      final ph = await loadMyPhone();
+      final ph = await loadMyPhone().timeout(const Duration(seconds: 12));
       if (!mounted) return;
       setState(() {
         me = p;
         phone = ph;
         loading = false;
+        offlineOpen = false;
       });
+      Offline.markOnline();
+      if (isProfileComplete(p) && hasName(p) && isValidPhone(ph)) {
+        Offline.save('profile_ok', true);
+      }
     } catch (e) {
       debugPrint('Profile check failed: $e');
+      if (!mounted) return;
+      if (Offline.isNetworkError(e) && await Offline.load('profile_ok') == true) {
+        Offline.noteError(e);
+        if (!mounted) return;
+        setState(() {
+          offlineOpen = true;
+          loading = false;
+        });
+        return;
+      }
       if (!mounted) return;
       if (isSessionExpired(e)) {
         // The login on this phone is no longer valid (password changed,
@@ -225,6 +245,7 @@ class _ProfileGateState extends State<ProfileGate> {
     if (loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    if (offlineOpen) return const HomeScreen();
     if (failed) {
       // No connection: we cannot know if the profile is complete. Retry.
       return Scaffold(

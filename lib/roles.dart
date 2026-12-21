@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'config.dart';
 import 'l10n.dart';
+import 'offline.dart';
 
 // ---------------- My role ----------------
 // student, rep (Governor), attache, admin, president, vice_president,
@@ -49,14 +50,24 @@ Future<MyRole> loadMyRole() async {
   try {
     final data = await supabase.rpc('my_role');
     final rows = List<Map<String, dynamic>>.from(data as List);
-    if (rows.isEmpty) return MyRole.student;
-    return MyRole(
-      (rows.first['role'] ?? 'student').toString(),
-      rows.first['rep_wilaya']?.toString(),
-    );
+    final role = rows.isEmpty
+        ? MyRole.student
+        : MyRole(
+            (rows.first['role'] ?? 'student').toString(),
+            rows.first['rep_wilaya']?.toString(),
+          );
+    Offline.save('role', {'role': role.role, 'rep_wilaya': role.repWilaya});
+    return role;
   } catch (e) {
-    // Before the roles SQL is run, everyone is simply a student.
     debugPrint('Could not load role: $e');
+    // No internet: the role saved last time on this phone.
+    if (Offline.isNetworkError(e)) {
+      final saved = await Offline.load('role');
+      if (saved is Map && saved['role'] != null) {
+        return MyRole('${saved['role']}', saved['rep_wilaya']?.toString());
+      }
+    }
+    // Before the roles SQL is run, everyone is simply a student.
     return MyRole.student;
   }
 }

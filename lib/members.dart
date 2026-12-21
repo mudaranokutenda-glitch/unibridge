@@ -14,6 +14,12 @@ import 'errors.dart';
 
 // ---------------- The gate around the Student space ----------------
 
+// For now the Student space is open to every signed-in user (no approval).
+// The database says the same (is_member() is true for everyone, SQL file
+// 2026-12-21-15). To ask for approval again later: set this to false AND
+// run the old is_member() from sql/2026-11-16-01-members.sql.
+final bool kStudentSpaceOpenToAll = true;
+
 class MembershipGate extends StatefulWidget {
   final Widget child; // the normal Student space
   const MembershipGate({super.key, required this.child});
@@ -37,6 +43,11 @@ class _MembershipGateState extends State<MembershipGate> {
   }
 
   Future<void> load() async {
+    if (kStudentSpaceOpenToAll) {
+      // Also works without internet: nothing to check.
+      setState(() => state = _Gate.member);
+      return;
+    }
     setState(() => state = _Gate.loading);
     try {
       final member = await supabase.rpc('is_member');

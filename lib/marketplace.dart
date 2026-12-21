@@ -10,6 +10,7 @@ import 'profiles.dart';
 import 'l10n.dart';
 import 'errors.dart';
 import 'notifications.dart';
+import 'offline.dart';
 
 // ---------------- Marketplace ----------------
 
@@ -361,8 +362,27 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         sellers = loadedSellers;
         loading = false;
       });
+      Offline.markOnline();
+      Offline.save('marketplace', {'listings': loaded, 'sellers': loadedSellers});
     } catch (e) {
       if (!mounted) return;
+      if (Offline.isNetworkError(e)) {
+        Offline.noteError(e);
+        // No internet: show the last saved listings.
+        final saved = listings.isEmpty ? await Offline.load('marketplace') : null;
+        if (!mounted) return;
+        setState(() {
+          if (saved is Map) {
+            listings = offlineList(saved['listings']);
+            sellers = offlineMapOfMaps(saved['sellers']);
+          }
+          if (listings.isEmpty) {
+            errorMessage = tr('No internet. Connect to see the marketplace.');
+          }
+          loading = false;
+        });
+        return;
+      }
       setState(() {
         errorMessage = tr('Could not load listings: {error}', {'error': friendlyError(e, short: true)});
         loading = false;
