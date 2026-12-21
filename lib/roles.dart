@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'config.dart';
+import 'l10n.dart';
 
-// ---------------- My role (student, rep, attache, admin) ----------------
+// ---------------- My role ----------------
+// student, rep (Governor), attache, admin, president, vice_president,
+// secretary_general.
 // Only decides which buttons and screens the app shows. The real security
 // is in the database rules (RLS) and the Edge Functions.
 
@@ -10,14 +13,37 @@ class MyRole {
   final String? repWilaya;
   const MyRole(this.role, this.repWilaya);
 
-  bool get isStaff => role == 'attache' || role == 'admin';
+  // Staff see all students and documents: the Educational Attaché, the admin,
+  // and the AZSA President and Vice President (database: is_staff()).
+  bool get isStaff => const ['attache', 'admin', 'president', 'vice_president']
+      .contains(role);
   bool get isAdmin => role == 'admin';
+  bool get isSecretary => role == 'secretary_general';
+  // Can add, change and delete meetings (database: can_manage_meetings()).
+  bool get canManageMeetings =>
+      const ['secretary_general', 'president', 'vice_president', 'admin']
+          .contains(role);
   bool get isRep => role == 'rep' && repWilaya != null;
   // Can open the students list (staff: all wilayas, rep: their own).
   bool get canSeeStudents => isStaff || isRep;
 
   static const student = MyRole('student', null);
+
+  // "Governor of 23 - Annaba", "AZSA President", ...
+  String get title => role == 'rep' && repWilaya != null
+      ? tr('Governor of {wilaya}', {'wilaya': repWilaya})
+      : roleLabel(role);
 }
+
+String roleLabel(String? role) => switch (role) {
+      'rep' => tr('Governor'),
+      'attache' => tr('Educational Attaché'),
+      'admin' => tr('Administrator'),
+      'president' => tr('AZSA President'),
+      'vice_president' => tr('AZSA Vice President'),
+      'secretary_general' => tr('Secretary General'),
+      _ => tr('Student'),
+    };
 
 Future<MyRole> loadMyRole() async {
   try {

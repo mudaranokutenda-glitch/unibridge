@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
     const callerId = userData.user.id;
     const { data: me } = await admin
       .from("profiles").select("role, fcm_token").eq("id", callerId).single();
-    if (!me || (me.role !== "attache" && me.role !== "admin")) {
+    if (!me || !["attache", "admin", "president", "vice_president"].includes(me.role)) {
       return json({ error: "Not allowed" }, 403);
     }
 

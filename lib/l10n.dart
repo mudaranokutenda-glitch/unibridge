@@ -1677,4 +1677,153 @@ const Map<String, String> _t = {
   'A normal member.': 'Un membre normal.',
   "Governor's wilaya": 'Wilaya du Gouverneur',
   'Admin': 'Admin',
+  // ---- 21 December: roles, affiliation fee, meetings ----
+  "1. Pay {fee} DA to the AZSA account below (BaridiMob, post office or bank transfer).":
+      "1. Payez {fee} DA sur le compte AZSA ci-dessous (BaridiMob, bureau de poste ou virement).",
+  "2. Take a photo or screenshot of the receipt.":
+      "2. Prenez une photo ou une capture d'écran du reçu.",
+  "3. Tap \"+ Add payment receipt\". AZSA confirms it and you get a notification.":
+      "3. Appuyez sur « + Ajouter le reçu de paiement ». L'AZSA le confirme et vous recevez une notification.",
+  "A page where students can pay with a card. Leave empty if there is none.":
+      "Une page où les étudiants peuvent payer par carte. Laissez vide s'il n'y en a pas.",
+  "AZSA President":
+      "Président de l'AZSA",
+  "AZSA Vice President":
+      "Vice-président de l'AZSA",
+  "AZSA meetings (Google Meet)":
+      "Réunions de l'AZSA (Google Meet)",
+  "Account name":
+      "Titulaire du compte",
+  "Add Google Meet meetings":
+      "Ajouter des réunions Google Meet",
+  "Add attestation (PDF) and issue":
+      "Ajouter l'attestation (PDF) et délivrer",
+  "Add payment receipt":
+      "Ajouter le reçu de paiement",
+  "Add results":
+      "Ajouter des résultats",
+  "Add your results (PDF)":
+      "Ajoutez vos résultats (PDF)",
+  "Adds meetings (Google Meet) for all members.":
+      "Ajoute des réunions (Google Meet) pour tous les membres.",
+  "Affiliation fee":
+      "Frais d'adhésion",
+  "Affiliation fee {year}":
+      "Frais d'adhésion {year}",
+  "Affiliation fees":
+      "Frais d'adhésion",
+  "CCP number":
+      "Numéro CCP",
+  "Choose the date and time":
+      "Choisissez la date et l'heure",
+  "Choose the date and time.":
+      "Choisissez la date et l'heure.",
+  "Confirm payment":
+      "Confirmer le paiement",
+  "Confirm payments, fee and account":
+      "Confirmer les paiements, frais et compte",
+  "Confirmed on {date}":
+      "Confirmé le {date}",
+  "Copied.":
+      "Copié.",
+  "Copy":
+      "Copier",
+  "Create a new Google Meet link":
+      "Créer un nouveau lien Google Meet",
+  "Delete this meeting?":
+      "Supprimer cette réunion ?",
+  "Done":
+      "Terminé",
+  "Edit meeting":
+      "Modifier la réunion",
+  "Enter an amount in DA":
+      "Entrez un montant en DA",
+  "Extra instructions (optional)":
+      "Instructions supplémentaires (facultatif)",
+  "Fee (DA)":
+      "Montant (DA)",
+  "Fee and account details":
+      "Montant et coordonnées du compte",
+  "Google Meet link":
+      "Lien Google Meet",
+  "How to pay":
+      "Comment payer",
+  "Join the meeting":
+      "Rejoindre la réunion",
+  "Meeting added. All members get a notification.":
+      "Réunion ajoutée. Tous les membres reçoivent une notification.",
+  "Meetings":
+      "Réunions",
+  "My payments":
+      "Mes paiements",
+  "New meeting":
+      "Nouvelle réunion",
+  "No meetings planned.":
+      "Aucune réunion prévue.",
+  "Not paid yet":
+      "Pas encore payé",
+  "Not saved: only staff can change this.":
+      "Non enregistré : seul le personnel peut modifier ceci.",
+  "Nothing here.":
+      "Rien ici.",
+  "Once sent, results cannot be deleted. Check the file first.":
+      "Une fois envoyés, les résultats ne peuvent pas être supprimés. Vérifiez d'abord le fichier.",
+  "Online payment link (optional)":
+      "Lien de paiement en ligne (facultatif)",
+  "Only you, the Educational Attaché, the AZSA President and Vice President, and the Governor of your wilaya can see this. Other students never see your inscription number or phone.":
+      "Seuls vous, l'Attaché culturel, le Président et le Vice-président de l'AZSA et le Gouverneur de votre wilaya peuvent voir ceci. Les autres étudiants ne voient jamais votre numéro d'inscription ni votre téléphone.",
+  "Only the Educational Attaché, the AZSA President and Vice President, and your Governor can see your bank account number.":
+      "Seuls l'Attaché culturel, le Président et le Vice-président de l'AZSA et votre Gouverneur peuvent voir votre numéro de compte bancaire.",
+  "Only you, the Educational Attaché and the AZSA President and Vice President can see your passport number. Never your Governor.":
+      "Seuls vous, l'Attaché culturel et le Président et le Vice-président de l'AZSA peuvent voir votre numéro de passeport. Jamais votre Gouverneur.",
+  "Open the receipt":
+      "Ouvrir le reçu",
+  "Paid: {paid} · Waiting: {waiting}":
+      "Payés : {paid} · En attente : {waiting}",
+  "Past meetings":
+      "Réunions passées",
+  "Paste a link that starts with https://":
+      "Collez un lien qui commence par https://",
+  "Pay online":
+      "Payer en ligne",
+  "Pay your AZSA fee":
+      "Payez vos frais AZSA",
+  "Payment confirmed.":
+      "Paiement confirmé.",
+  "Payment not accepted.":
+      "Paiement refusé.",
+  "RIP":
+      "RIP",
+  "Reason (the student sees it)":
+      "Motif (l'étudiant le voit)",
+  "Receipt sent. AZSA will confirm your payment.":
+      "Reçu envoyé. L'AZSA confirmera votre paiement.",
+  "Saved.":
+      "Enregistré.",
+  "Secretary General":
+      "Secrétaire général",
+  "Sell an item":
+      "Vendre un article",
+  "The account details are not added yet. Ask the AZSA President or your Governor.":
+      "Les coordonnées du compte ne sont pas encore ajoutées. Demandez au Président de l'AZSA ou à votre Gouverneur.",
+  "The name on the AZSA account.":
+      "Le nom sur le compte AZSA.",
+  "This file is too big (max 5 MB).":
+      "Ce fichier est trop gros (5 Mo max).",
+  "Tip: tap \"Create a new Google Meet link\", copy the link Google shows, then paste it above.":
+      "Astuce : appuyez sur « Créer un nouveau lien Google Meet », copiez le lien affiché par Google, puis collez-le ci-dessus.",
+  "What is it about? (optional)":
+      "De quoi s'agit-il ? (facultatif)",
+  "Your last receipt was not accepted: {reason}":
+      "Votre dernier reçu n'a pas été accepté : {reason}",
+  "Your student record is saved.":
+      "Votre dossier étudiant est enregistré.",
+  "e.g. 0012345678 clé 90":
+      "ex. 0012345678 clé 90",
+  "no reason given":
+      "aucun motif donné",
+  "Waiting for confirmation":
+      "En attente de confirmation",
+  "Paid":
+      "Payé",
 };

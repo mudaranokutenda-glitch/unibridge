@@ -18,6 +18,7 @@ import 'student_info.dart';
 import 'l10n.dart';
 import 'errors.dart';
 import 'notifications.dart';
+import 'association.dart';
 
 // ---------------- Student space: record, results, attestation ----------------
 // Security is in sql/2026-11-05-04-student-space.sql and 05-attestations.sql.
@@ -157,13 +158,7 @@ class _StudentSpaceScreenState extends State<StudentSpaceScreen> {
 
   // ---- The home of the Student space: a header and large rounded cards ----
 
-  String roleLabel() {
-    if (role.isStaff) {
-      return role.role == 'admin' ? tr('Administrator') : tr('Educational Attaché');
-    }
-    if (role.isRep) return tr('Governor of {wilaya}', {'wilaya': role.repWilaya});
-    return tr('Student');
-  }
+  String roleLabel() => role.title;
 
   Widget header() {
     final scheme = Theme.of(context).colorScheme;
@@ -313,8 +308,9 @@ class _StudentSpaceScreenState extends State<StudentSpaceScreen> {
         },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-              AppSpace.screen, AppSpace.s, AppSpace.screen, AppSpace.xxl),
+          // Bottom: room for the floating bar and the +.
+          padding: EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.s,
+              AppSpace.screen, AppSpace.xxl + MediaQuery.paddingOf(context).bottom),
           children: [
             header(),
             const SizedBox(height: AppSpace.l),
@@ -322,8 +318,14 @@ class _StudentSpaceScreenState extends State<StudentSpaceScreen> {
               spaceCard(Icons.badge_outlined, tr('My student record'),
                   tr('Program, level, year, wilaya'), const StudentRecordScreen()),
               spaceCard(Icons.description_outlined, tr('My results'),
-                  tr('Upload your results (PDF)'), const MyResultsScreen(),
+                  tr('Add your results (PDF)'), const MyResultsScreen(),
                   color: AppColors.success),
+              spaceCard(Icons.payments_outlined, tr('Affiliation fee'),
+                  tr('Pay your AZSA fee'), const AffiliationScreen(),
+                  color: AppColors.sky),
+              spaceCard(Icons.video_call_outlined, tr('Meetings'),
+                  tr('AZSA meetings (Google Meet)'), const MeetingsScreen(),
+                  color: violet),
               spaceCard(Icons.workspace_premium_outlined, tr('Attestation de bourse'),
                   attestationLine, const AttestationScreen(),
                   color: AppColors.verified),
@@ -411,6 +413,9 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
   bool loading = true;
   bool saving = false;
   bool exists = false;
+  // A saved record is shown as "Done" with an Edit button; the form opens
+  // only for a new record or after tapping Edit.
+  bool editing = true;
 
   List<int> get years {
     final now = DateTime.now().year;
@@ -434,6 +439,7 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
       setState(() {
         if (r != null) {
           exists = true;
+          editing = false;
           firstName.text = '${r['first_name'] ?? ''}';
           lastName.text = '${r['last_name'] ?? ''}';
           program.text = '${r['program'] ?? ''}';
@@ -511,6 +517,7 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
         'passport_number': passportNumber.text.trim().toUpperCase(),
       });
       exists = true;
+      editing = false;
       if (mounted) showSnack(context, tr('Record saved.'));
     } catch (e) {
       if (mounted) showSnack(context, tr('Could not save: {error}', {'error': friendlyError(e, short: true)}));
@@ -554,12 +561,92 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
     );
   }
 
+  // Last 4 characters only, e.g. "•••• 1234".
+  String masked(String v) =>
+      v.length <= 4 ? v : '•••• ${v.substring(v.length - 4)}';
+
+  Widget savedView() {
+    Widget row(String label, String? value) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                  width: 140,
+                  child: Text(label, style: const TextStyle(color: kMutedText))),
+              Expanded(
+                  child: Text((value ?? '').isEmpty ? '-' : value!,
+                      style: const TextStyle(fontWeight: FontWeight.w600))),
+            ],
+          ),
+        );
+    return ListView(
+      padding: EdgeInsets.fromLTRB(
+          16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
+      children: [
+        AppCard(
+          color: AppColors.success.withValues(alpha: 0.12),
+          child: Row(
+            children: [
+              const Icon(Icons.check_circle, color: AppColors.success, size: 32),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(tr('Done'),
+                        style: const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.w800)),
+                    Text(tr('Your student record is saved.')),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        row(tr('First name'), firstName.text),
+        row(tr('Last name'), lastName.text),
+        row(tr('Gender'),
+            gender == null ? null : (gender == 'MALE' ? tr('Male') : tr('Female'))),
+        row(tr('Program'), program.text),
+        row(tr('Level'), level == null ? null : tr(level!)),
+        row(tr('Start year'), startYear?.toString()),
+        row(tr('Current academic year'), academicYear),
+        row(tr('Expected finish year'), finishYear?.toString()),
+        row(tr('Wilaya'), wilaya),
+        row(tr('Phone'), phone.text),
+        row(tr('Inscription number'), inscription.text),
+        row(tr('Bank account number (20 digits)'), masked(bankAccount.text)),
+        row(tr('Passport number'), masked(passportNumber.text)),
+        const SizedBox(height: 20),
+        FilledButton.icon(
+          icon: const Icon(Icons.edit_outlined),
+          label: Text(tr('Edit')),
+          onPressed: () => setState(() => editing = true),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('My student record'))),
+      appBar: AppBar(
+        title: Text(tr('My student record')),
+        actions: [
+          if (!loading && exists && !editing)
+            IconButton(
+              tooltip: tr('Edit'),
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => setState(() => editing = true),
+            ),
+        ],
+      ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
+          : exists && !editing
+          ? savedView()
           : Form(
               key: formKey,
               child: ListView(
@@ -569,7 +656,7 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
                     16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   Text(
-                    tr('Only you, the Educational Attaché and the Governor of your wilaya can see this. Other students never see your inscription number or phone.'),
+                    tr('Only you, the Educational Attaché, the AZSA President and Vice President, and the Governor of your wilaya can see this. Other students never see your inscription number or phone.'),
                     style: const TextStyle(fontSize: 12, color: kMutedText),
                   ),
                   const SizedBox(height: 12),
@@ -625,7 +712,7 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
                       decoration: InputDecoration(
                         labelText: tr('Bank account number (20 digits)'),
                         helperText: tr(
-                            'Only the Educational Attaché and your Governor can see your bank account number.'),
+                            'Only the Educational Attaché, the AZSA President and Vice President, and your Governor can see your bank account number.'),
                         helperMaxLines: 3,
                       ),
                       onChanged: (_) => setState(() {}),
@@ -648,7 +735,7 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
                       decoration: InputDecoration(
                         labelText: tr('Passport number'),
                         helperText: tr(
-                            'Only you and the Educational Attaché can see your passport number.'),
+                            'Only you, the Educational Attaché and the AZSA President and Vice President can see your passport number. Never your Governor.'),
                         helperMaxLines: 3,
                       ),
                       validator: (v) =>
@@ -679,6 +766,15 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
                             ? tr('Save changes')
                             : tr('Save my record')),
                   ),
+                  if (exists && !saving)
+                    TextButton(
+                      // Back to the saved record without saving the changes.
+                      onPressed: () {
+                        setState(() => loading = true);
+                        load();
+                      },
+                      child: Text(tr('Cancel')),
+                    ),
                 ],
               ),
             ),
@@ -737,7 +833,7 @@ class _MyResultsScreenState extends State<MyResultsScreen> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text(tr('Upload results')),
+          title: Text(tr('Add results')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -764,6 +860,9 @@ class _MyResultsScreenState extends State<MyResultsScreen> {
               const SizedBox(height: 12),
               Text(tr('PDF only, max 10 MB.'),
                   style: const TextStyle(fontSize: 12, color: kMutedText)),
+              const SizedBox(height: 6),
+              Text(tr('Once sent, results cannot be deleted. Check the file first.'),
+                  style: const TextStyle(fontSize: 12, color: AppColors.warning)),
             ],
           ),
           actions: [
@@ -829,35 +928,6 @@ class _MyResultsScreenState extends State<MyResultsScreen> {
     }
   }
 
-  Future<void> delete(Map<String, dynamic> r) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('Delete this file?')),
-        content: Text('${r['file_name']}'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(tr('Cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.cancelled),
-            child: Text(tr('Delete')),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    try {
-      await supabase.storage.from('academic-results').remove([r['file_path']]);
-      await supabase.from('academic_results').delete().eq('id', r['id']);
-      await load();
-    } catch (e) {
-      if (mounted) showSnack(context, tr('Could not delete: {error}', {'error': friendlyError(e, short: true)}));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -867,8 +937,8 @@ class _MyResultsScreenState extends State<MyResultsScreen> {
         icon: uploading
             ? const SizedBox(
                 width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-            : const Icon(Icons.upload_file),
-        label: Text(uploading ? tr('Uploading...') : tr('Upload results')),
+            : const Icon(Icons.add),
+        label: Text(uploading ? tr('Uploading...') : tr('Add results')),
       ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
@@ -886,11 +956,8 @@ class _MyResultsScreenState extends State<MyResultsScreen> {
                       subtitle: Text('${r['file_name']} · ${shortDate(r['uploaded_at'])}'),
                       onTap: () => openPrivateFile(
                           context, 'academic-results', r['file_path']),
-                      trailing: IconButton(
-                        tooltip: tr('Delete'),
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () => delete(r),
-                      ),
+                      // Sent results cannot be deleted (only staff can help).
+                      trailing: const Icon(Icons.lock_outline, size: 18),
                     );
                   },
                 ),
@@ -1101,7 +1168,7 @@ class _AttestationScreenState extends State<AttestationScreen> {
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
                     onPressed: sending || hasOpenRequest ? null : ask,
-                    icon: const Icon(Icons.upload_file),
+                    icon: const Icon(Icons.add),
                     label: Text(sending
                         ? tr('Sending...')
                         : hasOpenRequest

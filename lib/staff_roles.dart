@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
 import 'errors.dart';
 import 'l10n.dart';
+import 'roles.dart';
 import 'student_space.dart';
 import 'wilayas.dart';
 
@@ -11,13 +12,6 @@ import 'wilayas.dart';
 // Find a person by name or email and make them Student, Governor (with
 // their wilaya), Educational Attache or Admin. The database checks again
 // that the person pressing the button is an admin, and logs every change.
-
-String roleLabel(String? role) => switch (role) {
-      'rep' => tr('Governor'),
-      'attache' => tr('Educational Attaché'),
-      'admin' => tr('Admin'),
-      _ => tr('Student'),
-    };
 
 class StaffRolesScreen extends StatefulWidget {
   const StaffRolesScreen({super.key});
@@ -191,7 +185,8 @@ class _RoleSheetState extends State<_RoleSheet> {
   @override
   Widget build(BuildContext context) {
     final name = (widget.person['full_name'] ?? '').toString();
-    return Padding(
+    // Scrolls when the 7 roles do not fit on a small phone.
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
           20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom +
               MediaQuery.paddingOf(context).bottom),
@@ -209,13 +204,24 @@ class _RoleSheetState extends State<_RoleSheet> {
             onChanged: (v) => setState(() => role = v ?? role),
             child: Column(
               children: [
-                for (final r in const ['student', 'rep', 'attache', 'admin'])
+                for (final r in const [
+                  'student',
+                  'rep',
+                  'secretary_general',
+                  'vice_president',
+                  'president',
+                  'attache',
+                  'admin'
+                ])
                   RadioListTile<String>(
                     value: r,
                     title: Text(roleLabel(r)),
                     subtitle: Text(switch (r) {
                       'rep' => tr('Sees only the students of their wilaya. Never passports.'),
-                      'attache' => tr('Sees all students and documents. Every opening is recorded.'),
+                      'attache' || 'president' || 'vice_president' =>
+                        tr('Sees all students and documents. Every opening is recorded.'),
+                      'secretary_general' =>
+                        tr('Adds meetings (Google Meet) for all members.'),
                       'admin' => tr('Everything, and can give roles.'),
                       _ => tr('A normal member.'),
                     }),

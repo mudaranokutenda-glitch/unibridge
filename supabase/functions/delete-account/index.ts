@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
     const { data: me, error: meErr } = await admin
       .from("profiles").select("role").eq("id", userId).maybeSingle();
     if (meErr) return json({ error: meErr.message }, 500);
-    if (me && ["attache", "admin", "rep"].includes(me.role)) {
+    if (me && ["attache", "admin", "rep", "president", "vice_president", "secretary_general"].includes(me.role)) {
       return json({ error: "Staff accounts are removed by the app owner." }, 403);
     }
 

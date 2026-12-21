@@ -42,7 +42,20 @@ class _HomeScreenState extends State<HomeScreen> {
     if (i == 1) marketplaceReload.value++;
   }
 
-  // The round "+" in the middle of the bottom bar.
+  // The round "+" in the middle of the bottom bar: on the Marketplace tab it
+  // sells an item, everywhere else it makes a new request.
+  Future<void> openPlus() async {
+    if (tab == 1) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const CreateListingScreen()),
+      );
+      if (!mounted) return;
+      marketplaceReload.value++;
+      return;
+    }
+    await openNewRequest();
+  }
+
   Future<void> openNewRequest() async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => CreateRequestScreen()),
@@ -78,6 +91,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // The bottom bar floats: the pages scroll underneath it.
+      extendBody: true,
       // IndexedStack keeps each tab as it was when you come back to it.
       // A new language rebuilds all tabs so every text is translated.
       body: ValueListenableBuilder<String>(
@@ -98,7 +113,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
-      floatingActionButton: NewRequestButton(onPressed: openNewRequest),
+      floatingActionButton:
+          NewRequestButton(onPressed: openPlus, selling: tab == 1),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar:
           AppBottomBar(selectedIndex: tab, onSelect: selectTab),
@@ -424,20 +440,31 @@ class _OpenRequestsScreenState extends State<OpenRequestsScreen>
   }
 
   // One scrolling page: posters, NEW requests (on top), suggestions, mine.
+  // The alert and the posters stay still at the top; only the requests scroll.
   Widget requestList() {
+    return Column(
+      children: [
+        if (recentAlert != null && recentAlert!['id'] != hiddenAlertId)
+          AlertBanner(
+            alert: recentAlert!,
+            onClose: () =>
+                setState(() => hiddenAlertId = recentAlert!['id']?.toString()),
+          ),
+        const PosterCarousel(),
+        Expanded(child: scrollingRequests()),
+      ],
+    );
+  }
+
+  Widget scrollingRequests() {
     return RefreshIndicator(
       onRefresh: loadRequests,
       child: ListView(
-        // Room at the bottom so the + button never covers the last row.
-        padding: const EdgeInsetsDirectional.only(bottom: 88),
+        // Room at the bottom so the floating bar and the + never cover the
+        // last row (the bar's height is in the bottom padding).
+        padding: EdgeInsetsDirectional.only(
+            bottom: MediaQuery.paddingOf(context).bottom + 40),
         children: [
-          if (recentAlert != null && recentAlert!['id'] != hiddenAlertId)
-            AlertBanner(
-              alert: recentAlert!,
-              onClose: () =>
-                  setState(() => hiddenAlertId = recentAlert!['id']?.toString()),
-            ),
-          const PosterCarousel(),
           if (loading)
             const Padding(
               padding: EdgeInsets.all(40),

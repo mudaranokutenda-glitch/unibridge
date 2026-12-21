@@ -805,7 +805,9 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                             )
                           : GridView.builder(
                               physics: const AlwaysScrollableScrollPhysics(),
-                              padding: const EdgeInsets.all(12),
+                              // Bottom: room for the floating bar and the +.
+                              padding: EdgeInsets.fromLTRB(12, 12, 12,
+                                  12 + MediaQuery.paddingOf(context).bottom + 30),
                               gridDelegate:
                                   SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: 2,

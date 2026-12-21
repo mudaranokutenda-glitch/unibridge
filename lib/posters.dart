@@ -238,10 +238,22 @@ class _PosterCarouselState extends State<PosterCarousel> {
     if (posters.isEmpty || c == null) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 4),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 16, 10),
       child: Column(
         children: [
-          AspectRatio(
+          // A soft shadow so the slider looks like it floats above the list.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.28),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: AspectRatio(
             aspectRatio: 16 / 9,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.card),
@@ -297,6 +309,7 @@ class _PosterCarouselState extends State<PosterCarousel> {
                 ),
               ),
             ),
+          ),
           ),
           if (loops)
             Padding(

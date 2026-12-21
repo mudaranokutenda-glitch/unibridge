@@ -11,6 +11,7 @@ import 'posters.dart';
 import 'student_info.dart';
 import 'staff_tools.dart';
 import 'staff_roles.dart';
+import 'association.dart';
 import 'rates.dart';
 import 'l10n.dart';
 import 'errors.dart';
@@ -107,6 +108,12 @@ List<StaffTool> staffToolsFor(MyRole role) {
       StaffTool(Icons.edit_note_outlined, tr('Manage contacts'),
           tr('Contacts shown to students'), tr('Communication'), contact,
           () => const ManageContactsScreen()),
+      StaffTool(Icons.payments_outlined, tr('Affiliation fees'),
+          tr('Confirm payments, fee and account'), tr('Money'), money,
+          () => const AffiliationPaymentsScreen()),
+      StaffTool(Icons.video_call_outlined, tr('Meetings'),
+          tr('Add Google Meet meetings'), tr('Communication'), contact,
+          () => const MeetingsScreen()),
       // Only the admin can give roles (the database checks it again).
       if (role.isAdmin)
         StaffTool(Icons.admin_panel_settings_outlined, tr('Roles'),
@@ -136,6 +143,14 @@ List<StaffTool> staffToolsFor(MyRole role) {
           () => const ContactsScreen()),
     ];
   }
+  // The Secretary General: meetings only.
+  if (role.isSecretary) {
+    return [
+      StaffTool(Icons.video_call_outlined, tr('Meetings'),
+          tr('Add Google Meet meetings'), tr('Communication'), contact,
+          () => const MeetingsScreen()),
+    ];
+  }
   return [];
 }
 
@@ -146,11 +161,9 @@ class StaffSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!role.canSeeStudents) return const SizedBox.shrink();
     final tools = staffToolsFor(role);
-    final title = role.isStaff
-        ? tr('Staff ({role})', {'role': role.role})
-        : tr('Governor of {wilaya}', {'wilaya': role.repWilaya});
+    if (tools.isEmpty) return const SizedBox.shrink();
+    final title = role.title;
     return Material(
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
@@ -619,8 +632,8 @@ class _AttestationReviewScreenState extends State<AttestationReviewScreen> {
             const SizedBox(height: 12),
             ElevatedButton.icon(
               onPressed: busy ? null : issue,
-              icon: const Icon(Icons.upload_file),
-              label: Text(tr('Upload attestation (PDF) and issue')),
+              icon: const Icon(Icons.add),
+              label: Text(tr('Add attestation (PDF) and issue')),
             ),
             const SizedBox(height: 12),
             TextButton(
@@ -752,6 +765,8 @@ class _StudentsScreenState extends State<StudentsScreen> {
                   child: Text(tr('{count} students', {'count': students.length}),
                       style: const TextStyle(color: kMutedText)),
                 ),
+                // Compiling results is for staff only (Governors never see results).
+                if (widget.role.isStaff)
                 TextButton.icon(
                   onPressed: wilaya == null || year == null
                       ? null
@@ -786,7 +801,10 @@ class _StudentsScreenState extends State<StudentsScreen> {
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute(
                                     builder: (_) =>
-                                        StudentDetailScreen(record: s)),
+                                        StudentDetailScreen(
+                                            record: s,
+                                            // Governors never see results.
+                                            showResults: widget.role.isStaff)),
                               ),
                             );
                           },
@@ -801,7 +819,9 @@ class _StudentsScreenState extends State<StudentsScreen> {
 
 class StudentDetailScreen extends StatefulWidget {
   final Map<String, dynamic> record;
-  const StudentDetailScreen({super.key, required this.record});
+  final bool showResults;
+  const StudentDetailScreen(
+      {super.key, required this.record, this.showResults = true});
 
   @override
   State<StudentDetailScreen> createState() => _StudentDetailScreenState();
@@ -814,7 +834,11 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
   @override
   void initState() {
     super.initState();
-    load();
+    if (widget.showResults) {
+      load();
+    } else {
+      loading = false;
+    }
   }
 
   Future<void> load() async {
@@ -868,6 +892,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
               alignment: AlignmentDirectional.centerStart,
               child: ContactActions(phone: '${s['phone']}'),
             ),
+          if (widget.showResults) ...[
           const Divider(height: 32),
           Text(tr('Results'), style: Theme.of(context).textTheme.titleMedium),
           Text(tr('Opening a file is recorded in the access log.'),
@@ -892,6 +917,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                 subtitle: Text('${r['file_name']} · ${shortDate(r['uploaded_at'])}'),
                 onTap: () => openStaffDocument(context, 'RESULTS', r['id']),
               ),
+          ],
         ],
       ),
     );

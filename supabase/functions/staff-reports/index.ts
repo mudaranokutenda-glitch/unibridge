@@ -7,7 +7,7 @@ import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 //
 // Body:
 //   { action: "compile", wilaya: "16 - Alger", academic_year: "2025-2026", part: 1 }
-//       attache, admin, or the rep of that wilaya.
+//       staff only (attache, admin, president, vice president).
 //       Cover page with the list of students, then each student's results.
 //   { action: "final_list", format: "pdf" | "csv", wilaya?: "16 - Alger",
 //     include_bank?: true }
@@ -143,7 +143,7 @@ Deno.serve(async (req) => {
       .eq("id", callerId)
       .single();
     if (!me) return json({ error: "Profile not found" }, 403);
-    const isStaff = me.role === "attache" || me.role === "admin";
+    const isStaff = ["attache", "admin", "president", "vice_president"].includes(me.role);
 
     const body = await req.json();
     const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
@@ -156,7 +156,8 @@ Deno.serve(async (req) => {
       if (!/^\d{2} - /.test(wilaya) || !/^\d{4}-\d{4}$/.test(year)) {
         return json({ error: "Choose a wilaya and an academic year" }, 400);
       }
-      const allowed = isStaff || (me.role === "rep" && me.rep_wilaya === wilaya);
+      // Compiling results is staff only: Governors do not see results.
+      const allowed = isStaff;
       if (!allowed) return json({ error: "Not allowed" }, 403);
 
       const { data: students, error: sErr } = await admin

@@ -15,6 +15,7 @@ import 'roles.dart';
 import 'errors.dart';
 import 'l10n.dart';
 import 'presence.dart';
+import 'association.dart';
 
 // ---------------- Unread count, shared by every bell ----------------
 // One live connection for the whole app (started by the Home screen). It
@@ -191,6 +192,10 @@ IconData _notificationIcon(String type) {
       return Icons.event_outlined;
     case 'REQUEST_EXPIRED':
       return Icons.timer_off_outlined;
+    case 'MEETING':
+      return Icons.video_call_outlined;
+    case 'AFFILIATION_UPDATE':
+      return Icons.receipt_long_outlined;
     default:
       return Icons.notifications_none;
   }
@@ -418,6 +423,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         break;
       case 'MEMBERSHIP_UPDATE':
         screen = const StudentSpaceScreen();
+        break;
+      case 'MEETING':
+        screen = const MeetingsScreen();
+        break;
+      case 'AFFILIATION_UPDATE':
+        screen = const AffiliationScreen();
         break;
       case 'APPOINTMENT_UPDATE':
         final role = await loadMyRole();

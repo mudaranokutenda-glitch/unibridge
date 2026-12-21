@@ -6,7 +6,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 //
 // Body:
 //   { action: "open", kind: "RESULTS", id: <academic_results.id> }
-//       attache, admin, or the rep of the student's wilaya
+//       staff only (attache, admin, president, vice president); never a Governor
 //   { action: "open", kind: "PASSPORT", id: <attestation_requests.id> }
 //       attache or admin only (never a rep)
 //   { action: "delete_passport", id: <attestation_requests.id> }
@@ -42,7 +42,8 @@ Deno.serve(async (req) => {
       .eq("id", callerId)
       .single();
     if (meErr || !me) return json({ error: "Profile not found" }, 403);
-    const isStaff = me.role === "attache" || me.role === "admin";
+    // Staff: Educational Attache, admin, AZSA President and Vice President.
+    const isStaff = ["attache", "admin", "president", "vice_president"].includes(me.role);
 
     const { action, kind, id } = await req.json();
     if (!id) return json({ error: "id is required" }, 400);
@@ -65,18 +66,14 @@ Deno.serve(async (req) => {
         .maybeSingle();
       if (!row) return json({ error: "Not found" }, 404);
 
-      let allowed = isStaff;
-      let wilaya = null;
-      if (!allowed && me.role === "rep" && me.rep_wilaya) {
-        const { data: rec } = await admin
-          .from("student_records")
-          .select("wilaya")
-          .eq("user_id", row.user_id)
-          .maybeSingle();
-        wilaya = rec?.wilaya ?? null;
-        allowed = wilaya !== null && wilaya === me.rep_wilaya;
-      }
-      if (!allowed) return json({ error: "Not allowed" }, 403);
+      // Results: staff only. Governors no longer open results (21 Dec).
+      if (!isStaff) return json({ error: "Not allowed" }, 403);
+      const { data: rec } = await admin
+        .from("student_records")
+        .select("wilaya")
+        .eq("user_id", row.user_id)
+        .maybeSingle();
+      const wilaya = rec?.wilaya ?? null;
 
       // Log first: if the log fails, the file is not opened.
       await log({

@@ -1049,7 +1049,9 @@ class _EditMyProfileScreenState extends State<EditMyProfileScreen> {
           : RefreshIndicator(
               onRefresh: load,
               child: ListView(
-                padding: const EdgeInsets.only(bottom: 32),
+                // Bottom: room for the floating bar and the +.
+                padding: EdgeInsets.only(
+                    bottom: 32 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   ProfileHero(
                     profile: me,
@@ -1114,7 +1116,8 @@ class _EditMyProfileScreenState extends State<EditMyProfileScreen> {
                               builder: (_) => const VerificationScreen())),
                     ),
                   ),
-                  if (role.canSeeStudents) ...[
+                  // Staff, Governors and the Secretary General (meetings).
+                  if (role.canSeeStudents || role.canManageMeetings) ...[
                     const SizedBox(height: 16),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),

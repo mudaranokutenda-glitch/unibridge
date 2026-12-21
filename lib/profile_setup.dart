@@ -319,8 +319,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       // The name can be set only once, and only when it is empty (database
       // function set_my_name, sql/2026-11-19-03).
       if (nameMissing && !nameSaved) {
-        await supabase.rpc('set_my_name',
-            params: {'p_name': cleanName(nameController.text)});
+        // A first Save may already have stored the name and then failed on a
+        // later step (photo, phone, weak internet). Look again before setting
+        // it, so a second Save never hits "Your name is already set".
+        final fresh = await loadMyProfileStrict();
+        if (!hasName(fresh)) {
+          try {
+            await supabase.rpc('set_my_name',
+                params: {'p_name': cleanName(nameController.text)});
+          } on PostgrestException catch (e) {
+            if (!e.message.toLowerCase().contains('already set')) rethrow;
+          }
+        }
         nameSaved = true;
       }
       final location = locationController.text.trim();

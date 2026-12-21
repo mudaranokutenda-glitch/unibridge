@@ -20,14 +20,25 @@ class AppBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return BottomAppBar(
-      shape: const CircularNotchedRectangle(),
-      notchMargin: 8,
-      height: 66,
+    // A floating bar: rounded, lifted off the bottom edge, with a soft shadow.
+    // The pages scroll underneath it (Scaffold.extendBody on the home screen).
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+        child: BottomAppBar(
+      shape: const AutomaticNotchedShape(
+        RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(28))),
+        CircleBorder(),
+      ),
+      clipBehavior: Clip.antiAlias,
+      notchMargin: 6,
+      height: 64,
       padding: EdgeInsets.zero,
       color: dark ? AppColors.darkCard : AppColors.card,
       surfaceTintColor: Colors.transparent,
-      elevation: 12,
+      elevation: 14,
       shadowColor: dark ? Colors.black : AppColors.sky,
       child: Row(
         children: [
@@ -41,6 +52,8 @@ class AppBottomBar extends StatelessWidget {
           _item(context, 3, 'profile', Icons.person_outline, Icons.person,
               tr('Profile')),
         ],
+      ),
+        ),
       ),
     );
   }
@@ -106,7 +119,10 @@ class AppBottomBar extends StatelessWidget {
 // The round "+" in the middle of the bar.
 class NewRequestButton extends StatelessWidget {
   final VoidCallback onPressed;
-  const NewRequestButton({super.key, required this.onPressed});
+  // On the Marketplace tab the "+" sells an item.
+  final bool selling;
+  const NewRequestButton(
+      {super.key, required this.onPressed, this.selling = false});
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +131,7 @@ class NewRequestButton extends StatelessWidget {
       height: 62,
       child: FloatingActionButton(
         heroTag: 'new-request',
-        tooltip: tr('New request'),
+        tooltip: selling ? tr('Sell an item') : tr('New request'),
         onPressed: onPressed,
         child: const Icon(Icons.add, size: 32),
       ),
