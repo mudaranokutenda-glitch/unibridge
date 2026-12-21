@@ -454,8 +454,13 @@ class _GuideStep {
   final bool governor; // a job for the Governor
   final bool documents; // true: "Documents to bring", false: "To do"
   final String? action; // 'attestation' or 'record'
+  final bool later; // asked for later, only when you need it (not numbered)
   const _GuideStep(this.title, this.items,
-      {this.note, this.governor = false, this.documents = true, this.action});
+      {this.note,
+      this.governor = false,
+      this.documents = true,
+      this.action,
+      this.later = false});
 }
 
 const String _autorisation = "Autorisation d'inscription étudiant étranger";
@@ -580,6 +585,55 @@ List<_GuideStep> _guideSteps() {
   ];
 }
 
+// Documents the Educational Attaché asks for, only when you need them
+// (list from the Education Attaché, Embassy of Zimbabwe in Algeria).
+List<_GuideStep> _laterSteps() {
+  String cay(String doc) => '$doc (${tr('current academic year')})';
+  final firstYear =
+      tr('First year Autorisation (both the French year and the Licence)');
+  final carte = tr('Copy of a valid Carte de séjour');
+  final uniCard = tr('University card (if issued)');
+  final hebergement = tr('Copy of Hébergement');
+  final birth = tr('Copy of birth certificate');
+  final passport = tr('Copy of passport data page');
+  final academic = tr('Academic certificates');
+  final photos = tr('2 passport photos');
+  final form = tr('University attachment / internship form (filled in, stamped, with the internship duration)');
+  final note = tr('Take them to the Educational Attaché (see Contacts).');
+  return [
+    _GuideStep(tr('Ministry Authorisation / Attachment / Internship'), [
+      (photos, ''),
+      (form, ''),
+      (cay(tr('Inscription or Certificat de scolarité')), ''),
+      (carte, ''),
+      (uniCard, ''),
+      (hebergement, ''),
+      (firstYear, ''),
+      (birth, ''),
+      (passport, ''),
+      (academic, ''),
+    ], note: note, later: true),
+    _GuideStep(tr('Attestation de bourse'), [
+      (passport, ''),
+      (tr('Date of your first entry into Algeria'), ''),
+    ], note: note, action: 'attestation', later: true),
+    _GuideStep(tr('Authorisation for Masters'), [
+      (photos, ''),
+      (tr('Copy of Licence degree and transcripts'), ''),
+      (form, ''),
+      (cay(tr('Inscription')), ''),
+      (carte, ''),
+      (uniCard, ''),
+      ('Équivalence', ''),
+      (hebergement, ''),
+      (firstYear, ''),
+      (birth, ''),
+      (passport, ''),
+      (academic, ''),
+    ], note: note, later: true),
+  ];
+}
+
 class GuideScreen extends StatefulWidget {
   const GuideScreen({super.key});
   @override
@@ -622,7 +676,11 @@ class _GuideScreenState extends State<GuideScreen> {
 
   Widget stepCard(_GuideStep step, int? number) {
     final scheme = Theme.of(context).colorScheme;
-    final badgeColor = step.governor ? AppColors.warning : AppColors.sky;
+    final badgeColor = step.governor
+        ? AppColors.warning
+        : step.later
+            ? AppColors.success
+            : AppColors.sky;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -634,7 +692,8 @@ class _GuideScreenState extends State<GuideScreen> {
                 radius: 18,
                 backgroundColor: badgeColor,
                 child: number == null
-                    ? const Icon(Icons.flag_outlined, size: 18, color: Colors.white)
+                    ? Icon(step.later ? Icons.folder_open : Icons.flag_outlined,
+                        size: 18, color: Colors.white)
                     : Text('$number',
                         style: const TextStyle(
                             color: Colors.white, fontWeight: FontWeight.w800)),
@@ -740,6 +799,21 @@ class _GuideScreenState extends State<GuideScreen> {
           for (final step in steps) ...[
             const SizedBox(height: AppSpace.m),
             stepCard(step, step.governor ? null : ++number),
+          ],
+          // Later: documents for the Educational Attaché, when you need them.
+          const SizedBox(height: AppSpace.xl),
+          Text(tr('Later, when you need them'),
+              style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: Theme.of(context).colorScheme.primary)),
+          const SizedBox(height: AppSpace.xs),
+          Text(tr('Documents the Educational Attaché asks for each request.'),
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          for (final step in _laterSteps()) ...[
+            const SizedBox(height: AppSpace.m),
+            stepCard(step, null),
           ],
           const SizedBox(height: AppSpace.l),
           infoCard(),

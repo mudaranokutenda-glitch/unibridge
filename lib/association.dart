@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'config.dart';
 import 'app_theme.dart';
 import 'student_space.dart';
@@ -61,11 +62,82 @@ class _AffiliationScreenState extends State<AffiliationScreen> {
   List<Map<String, dynamic>> payments = [];
   bool loading = true;
   bool sending = false;
+  // The student opened the payment page: remind them to add the receipt.
+  bool openedPaymentPage = false;
 
   @override
   void initState() {
     super.initState();
     load();
+  }
+
+  // Opens the payment page (Algérie Poste / bank) inside the app, with an X
+  // at the top to come back. The card number is typed only on that official
+  // page: AZSA never sees it.
+  Future<void> openPaymentPage(String link) async {
+    final uri = Uri.tryParse(link);
+    var opened = false;
+    if (uri != null) {
+      try {
+        opened = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+      } catch (_) {
+        opened = false;
+      }
+      if (!opened) {
+        try {
+          opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+        } catch (_) {
+          opened = false;
+        }
+      }
+    }
+    if (!mounted) return;
+    if (opened) {
+      setState(() => openedPaymentPage = true);
+    } else {
+      showSnack(context, tr("Couldn't open the payment page"));
+    }
+  }
+
+  Widget payOnlineCard(String link) {
+    final scheme = Theme.of(context).colorScheme;
+    return AppCard(
+      color: scheme.primary.withValues(alpha: 0.10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.credit_card, color: scheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(tr('Pay online with your card'),
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+              tr('Edahabia (Algérie Poste) or CIB card. The secure payment page opens; type your card details there, not in AZSA.'),
+              style: const TextStyle(fontSize: 13, color: kMutedText)),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(50)),
+            icon: const Icon(Icons.lock_outline),
+            label: Text(tr('Pay {fee} DA now', {'fee': fee})),
+            onPressed: () => openPaymentPage(link),
+          ),
+          if (openedPaymentPage) ...[
+            const SizedBox(height: 10),
+            Text(
+                tr('Paid? Take a screenshot of the confirmation page, then tap "+ Add payment receipt" below.'),
+                style: const TextStyle(
+                    color: AppColors.warning, fontWeight: FontWeight.w600)),
+          ],
+        ],
+      ),
+    );
   }
 
   Future<void> load() async {
@@ -244,8 +316,12 @@ class _AffiliationScreenState extends State<AffiliationScreen> {
                       ),
                     ),
                   ],
+                  if (link.isNotEmpty) ...[
+                    const SizedBox(height: AppSpace.l),
+                    payOnlineCard(link),
+                  ],
                   const SizedBox(height: AppSpace.l),
-                  Text(tr('How to pay'),
+                  Text(link.isNotEmpty ? tr('Or pay by transfer') : tr('How to pay'),
                       style: TextStyle(
                           fontWeight: FontWeight.w800,
                           color: Theme.of(context).colorScheme.primary)),
@@ -280,14 +356,6 @@ class _AffiliationScreenState extends State<AffiliationScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpace.l),
-                  if (link.isNotEmpty) ...[
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.open_in_new),
-                      label: Text(tr('Pay online')),
-                      onPressed: () => openLink(context, link),
-                    ),
-                    const SizedBox(height: AppSpace.s),
-                  ],
                   if (current == null)
                     FilledButton.icon(
                       icon: sending
@@ -688,7 +756,7 @@ class _AffiliationSettingsScreenState extends State<AffiliationSettingsScreen> {
                   field(rip, tr('RIP')),
                   field(link, tr('Online payment link (optional)'),
                       keyboard: TextInputType.url,
-                      helper: tr('A page where students can pay with a card. Leave empty if there is none.'),
+                      helper: tr('The payment page from Algérie Poste, your bank or a payment service (Edahabia/CIB). Students see a big "Pay now" button. Leave empty if there is none.'),
                       validator: (v) {
                         final t = (v ?? '').trim();
                         return t.isEmpty || t.startsWith('https://')

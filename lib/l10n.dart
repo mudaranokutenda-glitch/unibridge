@@ -1833,4 +1833,53 @@ const Map<String, String> _t = {
       'Pas de connexion. Connectez-vous pour voir le marché.',
   'No internet. Connect to see the rates.':
       'Pas de connexion. Connectez-vous pour voir les taux.',
+  // ---- 21 December (3): payment page, guide documents ----
+  "Couldn't open the payment page":
+      "Impossible d'ouvrir la page de paiement",
+  "Pay online with your card":
+      "Payer en ligne par carte",
+  "Edahabia (Algérie Poste) or CIB card. The secure payment page opens; type your card details there, not in AZSA.":
+      "Carte Edahabia (Algérie Poste) ou CIB. La page de paiement sécurisée s'ouvre ; saisissez vos informations de carte là-bas, pas dans AZSA.",
+  "Pay {fee} DA now":
+      "Payer {fee} DA maintenant",
+  "Paid? Take a screenshot of the confirmation page, then tap \"+ Add payment receipt\" below.":
+      "Payé ? Faites une capture d'écran de la page de confirmation, puis appuyez sur « + Ajouter le reçu de paiement » ci-dessous.",
+  "Or pay by transfer":
+      "Ou payer par virement",
+  "The payment page from Algérie Poste, your bank or a payment service (Edahabia/CIB). Students see a big \"Pay now\" button. Leave empty if there is none.":
+      "La page de paiement d'Algérie Poste, de votre banque ou d'un service de paiement (Edahabia/CIB). Les étudiants voient un grand bouton « Payer maintenant ». Laissez vide s'il n'y en a pas.",
+  "First year Autorisation (both the French year and the Licence)":
+      "Autorisation de première année (année de français et Licence)",
+  "Copy of a valid Carte de séjour":
+      "Copie d'une carte de séjour valide",
+  "University card (if issued)":
+      "Carte d'étudiant (si délivrée)",
+  "Copy of Hébergement":
+      "Copie de l'hébergement",
+  "Copy of birth certificate":
+      "Copie de l'acte de naissance",
+  "Copy of passport data page":
+      "Copie de la page d'identité du passeport",
+  "Academic certificates":
+      "Diplômes et relevés",
+  "University attachment / internship form (filled in, stamped, with the internship duration)":
+      "Formulaire de stage de l'université (rempli, cacheté, avec la durée du stage)",
+  "Take them to the Educational Attaché (see Contacts).":
+      "Remettez-les à l'Attaché à l'éducation (voir Contacts).",
+  "Ministry Authorisation / Attachment / Internship":
+      "Autorisation du Ministère / Stage",
+  "Inscription or Certificat de scolarité":
+      "Inscription ou Certificat de scolarité",
+  "Date of your first entry into Algeria":
+      "Date de votre première entrée en Algérie",
+  "Authorisation for Masters":
+      "Autorisation pour le Master",
+  "Copy of Licence degree and transcripts":
+      "Copie du diplôme de Licence et des relevés de notes",
+  "Inscription":
+      "Inscription",
+  "Later, when you need them":
+      "Plus tard, quand vous en avez besoin",
+  "Documents the Educational Attaché asks for each request.":
+      "Documents demandés par l'Attaché à l'éducation pour chaque demande.",
 };

@@ -8,6 +8,20 @@ import 'l10n.dart';
 // The "+" itself is the floating button of the Home screen (docked in the notch).
 // The tab numbers are the same as before: 0 Requests, 1 Marketplace, 2 Student space, 3 Profile.
 
+// Space between the floating bar and the left/right edges of the screen.
+const double _kBarSideMargin = 12;
+
+// Draws the notch for the "+" at the right place when the bar has a side margin.
+class _ShiftedNotch extends NotchedShape {
+  final NotchedShape inner;
+  final double dx;
+  const _ShiftedNotch(this.inner, this.dx);
+
+  @override
+  Path getOuterPath(Rect host, Rect? guest) =>
+      inner.getOuterPath(host, guest?.shift(Offset(-dx, 0)));
+}
+
 class AppBottomBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelect;
@@ -25,12 +39,19 @@ class AppBottomBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+        padding: const EdgeInsets.fromLTRB(
+            _kBarSideMargin, 0, _kBarSideMargin, 10),
         child: BottomAppBar(
-      shape: const AutomaticNotchedShape(
-        RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(28))),
-        CircleBorder(),
+      // The bar sits 12 px in from the left edge, but Flutter measures the
+      // "+" from the screen edge. _ShiftedNotch moves the hole back by those
+      // 12 px so it is exactly under the "+".
+      shape: const _ShiftedNotch(
+        AutomaticNotchedShape(
+          RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(28))),
+          CircleBorder(),
+        ),
+        _kBarSideMargin,
       ),
       clipBehavior: Clip.antiAlias,
       notchMargin: 6,

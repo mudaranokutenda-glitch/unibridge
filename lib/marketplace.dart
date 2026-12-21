@@ -418,7 +418,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
   }
 
   Future<void> _openDetail(Map<String, dynamic> l) async {
-    await Navigator.of(context).push(
+    final result = await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ListingDetailScreen(
           listing: l,
@@ -426,6 +426,10 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         ),
       ),
     );
+    // Deleted: take it off the screen at once (no waiting for the reload).
+    if (result == 'deleted' && mounted) {
+      setState(() => listings.removeWhere((x) => x['id'] == l['id']));
+    }
     load();
   }
 
@@ -459,17 +463,10 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           .from('marketplace_listings')
           .update({'is_sold': sold}).eq('id', l['id']);
       if (!mounted) return;
+      // No message: the button itself changes to "Mark as available",
+      // which is the undo.
       setState(() => l['is_sold'] = sold);
       messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(SnackBar(
-        content: Text(sold
-            ? tr('Marked as sold. Other students can no longer see it.')
-            : tr('Your listing is available again.')),
-        action: SnackBarAction(
-          label: tr('Undo'),
-          onPressed: () => _setSold(l, !sold),
-        ),
-      ));
     } catch (e) {
       messenger.showSnackBar(SnackBar(
           content: Text(tr('Could not update: {error}',
@@ -895,9 +892,6 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
       await supabase
           .from('marketplace_listings')
           .update({'is_sold': !isSold}).eq('id', l['id']);
-      _snack(isSold
-          ? tr('Your listing is available again.')
-          : tr('Marked as sold. Other students can no longer see it.'));
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       _snack(tr('Could not update: {error}', {'error': friendlyError(e, short: true)}));
@@ -928,8 +922,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
     setState(() => busy = true);
     try {
       await supabase.from('marketplace_listings').delete().eq('id', l['id']);
-      _snack(tr('Listing deleted.'));
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) Navigator.of(context).pop('deleted');
     } catch (e) {
       _snack(tr('Could not delete: {error}', {'error': friendlyError(e, short: true)}));
       if (mounted) setState(() => busy = false);
