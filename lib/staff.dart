@@ -630,10 +630,16 @@ class _AttestationReviewScreenState extends State<AttestationReviewScreen> {
                 child: Text(tr('Mark as being reviewed')),
               ),
             const SizedBox(height: 12),
-            ElevatedButton.icon(
-              onPressed: busy ? null : issue,
-              icon: const Icon(Icons.add),
-              label: Text(tr('Add attestation (PDF) and issue')),
+            // "+" = add the attestation PDF and issue it.
+            Center(
+              child: Tooltip(
+                message: tr('Add attestation (PDF) and issue'),
+                child: FloatingActionButton(
+                  heroTag: 'issue-attestation',
+                  onPressed: busy ? null : issue,
+                  child: const Icon(Icons.add, size: 30),
+                ),
+              ),
             ),
             const SizedBox(height: 12),
             TextButton(

@@ -1423,10 +1423,10 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text(tr('Appointments'))),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
+        tooltip: tr('Ask for an appointment'),
         onPressed: busy ? null : ask,
-        icon: const Icon(Icons.event_available_outlined),
-        label: Text(tr('Ask for an appointment')),
+        child: const Icon(Icons.add, size: 30),
       ),
       body: loading
           ? const Center(child: CircularProgressIndicator())

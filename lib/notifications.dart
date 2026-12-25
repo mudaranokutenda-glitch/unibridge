@@ -196,6 +196,8 @@ IconData _notificationIcon(String type) {
       return Icons.video_call_outlined;
     case 'AFFILIATION_UPDATE':
       return Icons.receipt_long_outlined;
+    case 'RESULTS_LINK':
+      return Icons.add_link;
     default:
       return Icons.notifications_none;
   }
@@ -429,6 +431,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         break;
       case 'AFFILIATION_UPDATE':
         screen = const AffiliationScreen();
+        break;
+      case 'RESULTS_LINK':
+        screen = const MyResultsScreen();
         break;
       case 'APPOINTMENT_UPDATE':
         final role = await loadMyRole();

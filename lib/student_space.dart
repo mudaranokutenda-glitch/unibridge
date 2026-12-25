@@ -46,6 +46,30 @@ const Map<String, String> kSemesters = {
   'ANNUAL': 'Whole year',
 };
 
+// Bank account: 20 digits shown as 18 digits, a dash, then the 2-digit key,
+// e.g. 001234567890123456-78. The database keeps the 20 digits without the dash.
+const String kInscriptionPrefix = '8ZWE'; // code for Zimbabwean students
+
+String formatBankAccount(String? value) {
+  final d = (value ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+  return d.length > 18 ? '${d.substring(0, 18)}-${d.substring(18)}' : d;
+}
+
+String bankDigits(String value) => value.replaceAll(RegExp(r'[^0-9]'), '');
+
+// Adds the dash by itself while typing (max 20 digits).
+class BankAccountFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    var d = bankDigits(newValue.text);
+    if (d.length > 20) d = d.substring(0, 20);
+    final text = formatBankAccount(d);
+    return TextEditingValue(
+        text: text, selection: TextSelection.collapsed(offset: text.length));
+  }
+}
+
 void showSnack(BuildContext context, String text) {
   if (!context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -454,7 +478,7 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
           lastName.text = '${r['last_name'] ?? ''}';
           program.text = '${r['program'] ?? ''}';
           phone.text = '${r['phone'] ?? ''}'.replaceAll(' ', '');
-          inscription.text = '${r['inscription_number'] ?? ''}';
+          inscription.text = '${r['inscription_number'] ?? ''}'.toUpperCase();
           level = kStudyLevels.contains(r['level']) ? r['level'] : null;
           wilaya = validWilaya(r['wilaya']);
           academicYear = r['academic_year']?.toString();
@@ -465,6 +489,8 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
               : null;
         }
         loading = false;
+        // New record: the inscription number starts with 8ZWE already typed.
+        if (inscription.text.isEmpty) inscription.text = kInscriptionPrefix;
       });
       final me = supabase.auth.currentUser!.id;
       final bank = await supabase
@@ -479,7 +505,7 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
           .maybeSingle();
       if (mounted) {
         setState(() {
-          bankAccount.text = '${bank?['account_number'] ?? ''}';
+          bankAccount.text = formatBankAccount('${bank?['account_number'] ?? ''}');
           passportNumber.text = '${passport?['passport_number'] ?? ''}';
         });
       }
@@ -513,14 +539,14 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
         'academic_year': academicYear,
         'phone': phone.text.trim(),
         'wilaya': wilaya,
-        'inscription_number': inscription.text.trim(),
+        'inscription_number': inscription.text.trim().toUpperCase(),
         'expected_finish_year': finishYear,
         'gender': gender,
       });
       final me = supabase.auth.currentUser!.id;
       await supabase.from('bank_accounts').upsert({
         'user_id': me,
-        'account_number': bankAccount.text.trim(),
+        'account_number': bankDigits(bankAccount.text),
       });
       await supabase.from('passport_numbers').upsert({
         'user_id': me,
@@ -627,7 +653,10 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
         row(tr('Wilaya'), wilaya),
         row(tr('Phone'), phone.text),
         row(tr('Inscription number'), inscription.text),
-        row(tr('Bank account number (20 digits)'), masked(bankAccount.text)),
+        row(tr('Bank account number (20 digits)'),
+            bankDigits(bankAccount.text).length == 20
+                ? '•••• ${bankAccount.text.substring(bankAccount.text.length - 5)}'
+                : masked(bankAccount.text)),
         row(tr('Passport number'), masked(passportNumber.text)),
         const SizedBox(height: 20),
         FilledButton.icon(
@@ -708,27 +737,52 @@ class _StudentRecordScreenState extends State<StudentRecordScreen> {
                       helper: tr('9 digits, without the first 0.'),
                     ),
                   ),
-                  text(inscription, tr('Inscription number')),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: TextFormField(
+                      controller: inscription,
+                      textCapitalization: TextCapitalization.characters,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
+                        LengthLimitingTextInputFormatter(30),
+                        TextInputFormatter.withFunction((oldValue, newValue) =>
+                            newValue.copyWith(text: newValue.text.toUpperCase())),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: tr('Inscription number'),
+                        helperText: tr('Starts with 8ZWE (the code for Zimbabwean students).'),
+                      ),
+                      validator: (v) {
+                        final t = (v ?? '').trim().toUpperCase();
+                        if (t.isEmpty) return tr('Required');
+                        if (!t.startsWith(kInscriptionPrefix) ||
+                            t.length <= kInscriptionPrefix.length) {
+                          return tr('The inscription number must start with 8ZWE.');
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: TextFormField(
                       controller: bankAccount,
                       keyboardType: TextInputType.number,
-                      maxLength: 20, // shows the 0/20 counter
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(20),
-                      ],
+                      inputFormatters: [BankAccountFormatter()],
                       decoration: InputDecoration(
                         labelText: tr('Bank account number (20 digits)'),
+                        hintText: '000000000000000000-00',
+                        // Digits typed so far (the dash is not counted).
+                        suffixText: '${bankDigits(bankAccount.text).length}/20',
                         helperText: tr(
                             'Only the Educational Attaché, the AZSA President and Vice President, and your Governor can see your bank account number.'),
                         helperMaxLines: 3,
                       ),
                       onChanged: (_) => setState(() {}),
-                      validator: (v) => RegExp(r'^[0-9]{20}$').hasMatch(v ?? '')
-                          ? null
-                          : tr('Exactly 20 digits'),
+                      validator: (v) =>
+                          RegExp(r'^[0-9]{20}$').hasMatch(bankDigits(v ?? ''))
+                              ? null
+                              : tr('Exactly 20 digits'),
                     ),
                   ),
                   Padding(
@@ -805,6 +859,13 @@ class _MyResultsScreenState extends State<MyResultsScreen> {
   List<Map<String, dynamic>> results = [];
   bool loading = true;
   bool uploading = false;
+  // Form link for my wilaya (or the general one), sql file 16.
+  String resultsLink = '';
+  // null: no student record yet, so the app does not know my wilaya.
+  String? myWilaya;
+  // Some wilaya has a link (used to ask students without a record to fill it in).
+  bool anyLinks = false;
+  MyRole role = MyRole.student;
 
   @override
   void initState() {
@@ -820,9 +881,47 @@ class _MyResultsScreenState extends State<MyResultsScreen> {
           .eq('user_id', supabase.auth.currentUser!.id)
           .order('academic_year', ascending: false)
           .order('semester');
+      final myRole = await loadMyRole();
+      String link = '';
+      String? wilaya;
+      var some = false;
+      try {
+        final rec = await supabase
+            .from('student_records')
+            .select('wilaya')
+            .eq('user_id', supabase.auth.currentUser!.id)
+            .maybeSingle();
+        wilaya = rec?['wilaya']?.toString();
+        if (wilaya != null) {
+          final w = await supabase
+              .from('results_links')
+              .select('link')
+              .eq('wilaya', wilaya)
+              .maybeSingle();
+          link = (w?['link'] ?? '').toString().trim();
+        } else {
+          final any = await supabase.from('results_links').select('wilaya').limit(1);
+          some = (any as List).isNotEmpty;
+        }
+        if (link.isEmpty) {
+          // No link for my wilaya: the general one, if there is one.
+          final g = await supabase
+              .from('space_settings')
+              .select('results_link')
+              .eq('id', 1)
+              .maybeSingle();
+          link = (g?['results_link'] ?? '').toString().trim();
+        }
+      } catch (_) {
+        // Before sql file 16 is run there are no links: nothing to show.
+      }
       if (!mounted) return;
       setState(() {
         results = List<Map<String, dynamic>>.from(data);
+        role = myRole;
+        resultsLink = link;
+        myWilaya = wilaya;
+        anyLinks = some || link.isNotEmpty;
         loading = false;
       });
     } catch (e) {
@@ -830,6 +929,75 @@ class _MyResultsScreenState extends State<MyResultsScreen> {
       setState(() => loading = false);
       showSnack(context, tr('Could not load: {error}', {'error': friendlyError(e, short: true)}));
     }
+  }
+
+  // The 🔗 button: a Governor sets his own wilaya's link; the Secretary
+  // General, President, VP and admin open the list of all wilayas.
+  Future<void> openLinkSettings() async {
+    if (role.canManageMeetings) {
+      await Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const ResultsLinksScreen()));
+      load();
+      return;
+    }
+    final wilaya = role.repWilaya;
+    if (wilaya == null) return;
+    final current = await loadResultsLink(wilaya);
+    if (!mounted) return;
+    final changed = await editWilayaResultsLink(context, wilaya, current);
+    if (changed) load();
+  }
+
+  Widget resultsLinkCard() {
+    final scheme = Theme.of(context).colorScheme;
+    // A link exists but the app does not know my wilaya yet.
+    if (resultsLink.isEmpty && myWilaya == null) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: AppCard(
+          color: AppColors.warning.withValues(alpha: 0.12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(tr('Fill in your student information first, so the app knows your wilaya and shows your results link.')),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.badge_outlined),
+                label: Text(tr('Fill in my student information')),
+                onPressed: () async {
+                  await Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const StudentRecordScreen()));
+                  load();
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: AppCard(
+        color: scheme.primary.withValues(alpha: 0.10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+                myWilaya == null
+                    ? tr('AZSA asks you to send your results with this form.')
+                    : tr('Send your results with the form for {wilaya}.',
+                        {'wilaya': myWilaya}),
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              icon: const Icon(Icons.open_in_new),
+              label: Text(tr('Send results with the form')),
+              onPressed: () => openLink(context, resultsLink),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   // Asks for the year and semester, then the PDF.
@@ -941,25 +1109,39 @@ class _MyResultsScreenState extends State<MyResultsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('My results'))),
-      floatingActionButton: FloatingActionButton.extended(
+      appBar: AppBar(
+        title: Text(tr('My results')),
+        actions: [
+          if (role.canManageMeetings || role.isRep)
+            IconButton(
+              tooltip: tr('Results links'),
+              icon: const Icon(Icons.add_link),
+              onPressed: openLinkSettings,
+            ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        tooltip: tr('Add results'),
         onPressed: uploading ? null : upload,
-        icon: uploading
+        child: uploading
             ? const SizedBox(
-                width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-            : const Icon(Icons.add),
-        label: Text(uploading ? tr('Uploading...') : tr('Add results')),
+                width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+            : const Icon(Icons.add, size: 30),
       ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
-          : results.isEmpty
-              ? Center(child: Text(tr('No results uploaded yet.')))
-              : ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 80),
-                  itemCount: results.length,
-                  itemBuilder: (context, i) {
-                    final r = results[i];
-                    return ListTile(
+          : ListView(
+              padding: const EdgeInsets.only(bottom: 96),
+              children: [
+                if (resultsLink.isNotEmpty || (myWilaya == null && anyLinks))
+                  resultsLinkCard(),
+                if (results.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Center(child: Text(tr('No results uploaded yet.'))),
+                  ),
+                for (final r in results)
+                    ListTile(
                       leading: const Icon(Icons.picture_as_pdf_outlined),
                       title: Text(
                           '${r['academic_year']} · ${tr(kSemesters[r['semester']] ?? '${r['semester']}')}'),
@@ -968,9 +1150,210 @@ class _MyResultsScreenState extends State<MyResultsScreen> {
                           context, 'academic-results', r['file_path']),
                       // Sent results cannot be deleted (only staff can help).
                       trailing: const Icon(Icons.lock_outline, size: 18),
-                    );
-                  },
-                ),
+                    ),
+              ],
+            ),
+    );
+  }
+}
+
+// ---------------- Results links (sql file 16) ----------------
+// One Google Form / Drive link per wilaya. Governors set their own wilaya's
+// link; the Secretary General, President, VP and admin set any. The app keeps
+// only the link: the results themselves stay in the association's Google account.
+
+Future<String> loadResultsLink(String wilaya) async {
+  try {
+    final r = await supabase
+        .from('results_links')
+        .select('link')
+        .eq('wilaya', wilaya)
+        .maybeSingle();
+    return (r?['link'] ?? '').toString();
+  } catch (_) {
+    return '';
+  }
+}
+
+// Asks for a link. Returns null when cancelled, '' to remove it.
+Future<String?> askForLink(
+    BuildContext context, String title, String current) async {
+  final c = TextEditingController(text: current);
+  final saved = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(title),
+      content: TextField(
+        controller: c,
+        keyboardType: TextInputType.url,
+        decoration: InputDecoration(
+          hintText: 'https://forms.gle/...',
+          helperText: tr('A Google Form or Drive link where students send their results. Leave empty to remove it.'),
+          helperMaxLines: 3,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: Text(tr('Cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(c.text.trim()),
+          child: Text(tr('Save')),
+        ),
+      ],
+    ),
+  );
+  if (saved == null) return null;
+  if (saved.isNotEmpty && !saved.startsWith('https://')) {
+    if (context.mounted) showSnack(context, tr('The link must start with https://'));
+    return null;
+  }
+  return saved;
+}
+
+// Sets (or removes) one wilaya's link. Returns true when something changed.
+Future<bool> editWilayaResultsLink(
+    BuildContext context, String wilaya, String current) async {
+  final link = await askForLink(
+      context, tr('Results link for {wilaya}', {'wilaya': wilaya}), current);
+  if (link == null || link == current) return false;
+  try {
+    if (link.isEmpty) {
+      await supabase.from('results_links').delete().eq('wilaya', wilaya);
+    } else {
+      await supabase
+          .from('results_links')
+          .upsert({'wilaya': wilaya, 'link': link});
+    }
+    if (context.mounted) {
+      showSnack(
+          context,
+          link.isEmpty
+              ? tr('Link removed.')
+              : tr('Link saved. The students of {wilaya} get a notification.',
+                  {'wilaya': wilaya}));
+    }
+    return true;
+  } catch (e) {
+    if (context.mounted) {
+      showSnack(context, tr('Could not save: {error}', {'error': friendlyError(e, short: true)}));
+    }
+    return false;
+  }
+}
+
+// Secretary General, President, VP, admin: all wilayas' links on one page.
+class ResultsLinksScreen extends StatefulWidget {
+  const ResultsLinksScreen({super.key});
+
+  @override
+  State<ResultsLinksScreen> createState() => _ResultsLinksScreenState();
+}
+
+class _ResultsLinksScreenState extends State<ResultsLinksScreen> {
+  Map<String, String> links = {};
+  String general = '';
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final rows = await supabase.from('results_links').select('wilaya, link');
+      final g = await supabase
+          .from('space_settings')
+          .select('results_link')
+          .eq('id', 1)
+          .maybeSingle();
+      if (!mounted) return;
+      setState(() {
+        links = {
+          for (final r in List<Map<String, dynamic>>.from(rows))
+            '${r['wilaya']}': '${r['link']}'
+        };
+        general = (g?['results_link'] ?? '').toString();
+        loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => loading = false);
+      showSnack(context, tr('Could not load: {error}', {'error': friendlyError(e, short: true)}));
+    }
+  }
+
+  Future<void> editGeneral() async {
+    final link = await askForLink(context, tr('General results link'), general);
+    if (link == null || link == general || !mounted) return;
+    try {
+      await supabase
+          .from('space_settings')
+          .update({'results_link': link.isEmpty ? null : link}).eq('id', 1);
+      if (!mounted) return;
+      setState(() => general = link);
+      showSnack(context, link.isEmpty ? tr('Link removed.') : tr('Link saved.'));
+    } catch (e) {
+      if (mounted) {
+        showSnack(context, tr('Could not save: {error}', {'error': friendlyError(e, short: true)}));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Wilayas with a link first, then the others.
+    final withLink = kWilayas.where((w) => links.containsKey(w)).toList();
+    final without = kWilayas.where((w) => !links.containsKey(w)).toList();
+    Widget tile(String w) {
+      final l = links[w];
+      return ListTile(
+        leading: Icon(l == null ? Icons.link_off : Icons.link,
+            color: l == null ? kMutedText : AppColors.success),
+        title: Text(w),
+        subtitle: Text(l ?? tr('No link'),
+            maxLines: 1, overflow: TextOverflow.ellipsis),
+        trailing: const Icon(Icons.edit_outlined, size: 20),
+        onTap: () async {
+          final changed = await editWilayaResultsLink(context, w, l ?? '');
+          if (changed) load();
+        },
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('Results links'))),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: load,
+              child: ListView(
+                padding: EdgeInsets.only(
+                    bottom: 24 + MediaQuery.paddingOf(context).bottom),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Text(
+                        tr('Each Governor sets the link for their own wilaya. The app keeps only the link: the results stay in the association\'s Google account.'),
+                        style: const TextStyle(fontSize: 13, color: kMutedText)),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.public),
+                    title: Text(tr('General link (for wilayas with no link)')),
+                    subtitle: Text(general.isEmpty ? tr('No link') : general,
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                    trailing: const Icon(Icons.edit_outlined, size: 20),
+                    onTap: editGeneral,
+                  ),
+                  const Divider(),
+                  for (final w in withLink) tile(w),
+                  for (final w in without) tile(w),
+                ],
+              ),
+            ),
     );
   }
 }
@@ -1167,25 +1550,34 @@ class _AttestationScreenState extends State<AttestationScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(tr('Attestation de bourse'))),
+      floatingActionButton: loading || hasOpenRequest
+          ? null
+          : FloatingActionButton(
+              tooltip: tr('Ask for an attestation'),
+              onPressed: sending ? null : ask,
+              child: sending
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.add, size: 30),
+            ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: load,
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                // Room at the bottom so the "+" never covers a button.
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                 children: [
                   Text(tr(
                       'You need two things: the date you entered Algeria, and a clear scan or photo of your passport (photo page). The Educational Attaché checks it and issues your attestation here. Your passport scan is deleted after the attestation is issued.')),
-                  const SizedBox(height: 12),
-                  ElevatedButton.icon(
-                    onPressed: sending || hasOpenRequest ? null : ask,
-                    icon: const Icon(Icons.add),
-                    label: Text(sending
-                        ? tr('Sending...')
-                        : hasOpenRequest
-                            ? tr('You already have a request in progress')
-                            : tr('Ask for an attestation')),
-                  ),
+                  if (hasOpenRequest) ...[
+                    const SizedBox(height: 12),
+                    Text(tr('You already have a request in progress'),
+                        style: const TextStyle(
+                            color: AppColors.warning, fontWeight: FontWeight.w600)),
+                  ],
                   const SizedBox(height: 16),
                   for (final r in requests)
                     Card(

@@ -934,7 +934,9 @@ class _GovernorBankAccountsScreenState extends State<GovernorBankAccountsScreen>
                   ListTile(
                     title: Text('${r['last_name']} ${r['first_name']}'),
                     subtitle: SelectableText(
-                        '${r['account_number'] ?? tr('Not given yet')}'),
+                        r['account_number'] == null
+                            ? tr('Not given yet')
+                            : formatBankAccount('${r['account_number']}')),
                   ),
               ],
             ),

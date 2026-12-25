@@ -926,10 +926,10 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(tr('Meetings'))),
       floatingActionButton: role.canManageMeetings
-          ? FloatingActionButton.extended(
+          ? FloatingActionButton(
+              tooltip: tr('New meeting'),
               onPressed: () => edit(),
-              icon: const Icon(Icons.add),
-              label: Text(tr('New meeting')),
+              child: const Icon(Icons.add, size: 30),
             )
           : null,
       body: loading

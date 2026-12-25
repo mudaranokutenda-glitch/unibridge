@@ -67,6 +67,30 @@ String? normalizeContactLink(String raw) {
   return 'https://$s';
 }
 
+// Green price tag (Marketplace cards and the product page).
+const Color kPriceGreen = Color(0xFF1E8E3E);
+
+Widget priceTag(String price, {double fontSize = 14}) {
+  final onRequest = price.isEmpty;
+  return Container(
+    padding: EdgeInsets.symmetric(
+        horizontal: fontSize * 0.55, vertical: fontSize * 0.18),
+    decoration: BoxDecoration(
+      color: kPriceGreen.withValues(alpha: onRequest ? 0.08 : 0.16),
+      borderRadius: BorderRadius.circular(fontSize),
+    ),
+    child: Text(
+      onRequest ? tr('Price on request') : price,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+          fontSize: fontSize,
+          fontWeight: FontWeight.w800,
+          color: onRequest ? kMutedText : kPriceGreen),
+    ),
+  );
+}
+
 String _priceText(dynamic value) {
   final p = asDouble(value);
   if (p == null) return '';
@@ -91,9 +115,16 @@ List<String> listingImages(Map<String, dynamic> l) {
   return urls;
 }
 
-Future<void> openContactLinkFor(BuildContext context, String? raw) async {
-  final link = normalizeContactLink(raw ?? '');
+// message: typed for the buyer when the link is a WhatsApp number.
+Future<void> openContactLinkFor(BuildContext context, String? raw,
+    {String? message}) async {
+  var link = normalizeContactLink(raw ?? '');
   if (link == null) return;
+  if (message != null &&
+      link.startsWith('https://wa.me/') &&
+      !link.contains('?')) {
+    link = '$link?text=${Uri.encodeComponent(message)}';
+  }
   final uri = Uri.tryParse(link);
   var opened = false;
   if (uri != null) {
@@ -586,8 +617,9 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                               const Icon(Icons.photo_library_outlined,
                                   size: 12, color: Colors.white),
                               const SizedBox(width: 3),
+                              // "+2": two more photos inside.
                               Text(
-                                '${images.length}',
+                                '+${images.length - 1}',
                                 style: const TextStyle(
                                     fontSize: 11, color: Colors.white),
                               ),
@@ -611,14 +643,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                       style: const TextStyle(
                           fontSize: 14, fontWeight: FontWeight.w600),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      price.isEmpty ? tr('Price on request') : price,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.bold),
-                    ),
+                    const SizedBox(height: 4),
+                    priceTag(price, fontSize: 13),
                     const SizedBox(height: 4),
                     _sellerLine(seller),
                     // Only the seller sees this button on their own items.
@@ -1016,11 +1042,10 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  price.isEmpty ? tr('Price on request') : price,
-                  style: const TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.bold),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: priceTag(price, fontSize: 20),
                 ),
                 if (details.isNotEmpty)
                   Padding(
@@ -1028,11 +1053,19 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                     child: Text(details,
                         style: const TextStyle(color: kMutedText)),
                   ),
-                if (description.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(description),
-                  ),
+                // Description: always shown, with a title.
+                const SizedBox(height: 16),
+                Text(tr('Description'),
+                    style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: Theme.of(context).colorScheme.primary)),
+                const SizedBox(height: 4),
+                Text(
+                  description.isEmpty ? tr('No description.') : description,
+                  style: TextStyle(
+                      height: 1.4,
+                      color: description.isEmpty ? kMutedText : null),
+                ),
                 const Divider(height: 32),
                 InkWell(
                   onTap: sellerId == null
@@ -1090,7 +1123,12 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
-                      onPressed: () => openContactLinkFor(context, contact),
+                      onPressed: () => openContactLinkFor(context, contact,
+                          message: price.isEmpty
+                              ? tr('Hi, I saw your product "{title}" on the AZSA app. Is it still available?',
+                                  {'title': (l['title'] ?? '').toString()})
+                              : tr('Hi, I saw your product "{title}" ({price}) on the AZSA app. Is it still available?',
+                                  {'title': (l['title'] ?? '').toString(), 'price': price})),
                       icon: const Icon(Icons.chat_outlined),
                       label: Text(tr('Contact seller')),
                     ),

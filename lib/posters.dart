@@ -30,6 +30,39 @@ Uri? posterLinkUri(Map<String, dynamic> p) {
 // The database only returns posters that are active and between their start
 // and end dates (sql/2026-11-05-07-posters.sql). Hidden when there are none.
 
+// Gold "Sponsored" label shown at the top of a paid poster.
+class SponsoredBadge extends StatelessWidget {
+  const SponsoredBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const gold = Color(0xFFD4A017);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: gold,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 2)),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.star_rounded, size: 13, color: Colors.white),
+          const SizedBox(width: 3),
+          Text(tr('Sponsored'),
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.3)),
+        ],
+      ),
+    );
+  }
+}
+
 class PosterCarousel extends StatefulWidget {
   // Time between two automatic slides.
   final Duration interval;
@@ -284,23 +317,12 @@ class _PosterCarouselState extends State<PosterCarousel> {
                             ),
                           ),
                         ),
+                        // Paid poster: a gold "Sponsored" badge at the top.
                         if (p['is_ad'] == true)
-                          PositionedDirectional(
+                          const PositionedDirectional(
                             top: 8,
                             start: 8,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: Colors.black54,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(tr('Ad'),
-                                  style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700)),
-                            ),
+                            child: SponsoredBadge(),
                           ),
                         contactBar(p),
                       ],
@@ -692,8 +714,8 @@ class _EditPosterScreenState extends State<EditPosterScreen> {
           const SizedBox(height: 12),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(tr('This is an advert')),
-            subtitle: Text(tr('Shows a small "Ad" label on the poster.')),
+            title: Text(tr('Sponsored')),
+            subtitle: Text(tr('A business paid for this poster. Shows a gold "Sponsored" label at the top.')),
             value: isAd,
             onChanged: (v) => setState(() => isAd = v),
           ),

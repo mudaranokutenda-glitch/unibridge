@@ -1882,4 +1882,50 @@ const Map<String, String> _t = {
       "Plus tard, quand vous en avez besoin",
   "Documents the Educational Attaché asks for each request.":
       "Documents demandés par l'Attaché à l'éducation pour chaque demande.",
+  // ---- 25 December: sponsored, 8ZWE, marketplace, results link ----
+  "Sponsored":
+      "Sponsorisé",
+  "A business paid for this poster. Shows a gold \"Sponsored\" label at the top.":
+      "Une entreprise a payé pour cette affiche. Affiche une étiquette dorée « Sponsorisé » en haut.",
+  "Starts with 8ZWE (the code for Zimbabwean students).":
+      "Commence par 8ZWE (le code des étudiants zimbabwéens).",
+  "The inscription number must start with 8ZWE.":
+      "Le numéro d'inscription doit commencer par 8ZWE.",
+  "No description.":
+      "Pas de description.",
+  "Hi, I saw your product \"{title}\" on the AZSA app. Is it still available?":
+      "Bonjour, j'ai vu votre produit « {title} » sur l'application AZSA. Est-il toujours disponible ?",
+  "Hi, I saw your product \"{title}\" ({price}) on the AZSA app. Is it still available?":
+      "Bonjour, j'ai vu votre produit « {title} » ({price}) sur l'application AZSA. Est-il toujours disponible ?",
+  "Results link":
+      "Lien pour les résultats",
+  "A Google Form or Drive link where students send their results. Leave empty to remove it.":
+      "Un lien Google Form ou Drive où les étudiants envoient leurs résultats. Laissez vide pour le supprimer.",
+  "Link removed.":
+      "Lien supprimé.",
+  "Link saved.":
+      "Lien enregistré.",
+  "AZSA asks you to send your results with this form.":
+      "L'AZSA vous demande d'envoyer vos résultats avec ce formulaire.",
+  "Send results with the form":
+      "Envoyer les résultats avec le formulaire",
+  // ---- 25 December (2): results links per wilaya ----
+  "Results links":
+      "Liens pour les résultats",
+  "Fill in your student information first, so the app knows your wilaya and shows your results link.":
+      "Remplissez d'abord vos informations d'étudiant, pour que l'application connaisse votre wilaya et affiche votre lien pour les résultats.",
+  "Send your results with the form for {wilaya}.":
+      "Envoyez vos résultats avec le formulaire de {wilaya}.",
+  "Results link for {wilaya}":
+      "Lien des résultats pour {wilaya}",
+  "Link saved. The students of {wilaya} get a notification.":
+      "Lien enregistré. Les étudiants de {wilaya} reçoivent une notification.",
+  "General results link":
+      "Lien général pour les résultats",
+  "No link":
+      "Pas de lien",
+  "Each Governor sets the link for their own wilaya. The app keeps only the link: the results stay in the association's Google account.":
+      "Chaque gouverneur met le lien de sa propre wilaya. L'application garde seulement le lien : les résultats restent dans le compte Google de l'association.",
+  "General link (for wilayas with no link)":
+      "Lien général (pour les wilayas sans lien)",
 };
