@@ -21,6 +21,7 @@ import 'app_icons.dart';
 import 'app_theme.dart';
 import 'errors.dart';
 import 'l10n.dart';
+import 'analytics.dart';
 import 'offline.dart';
 
 // ---------------- Home: bottom navigation with 4 tabs ----------------
@@ -38,8 +39,11 @@ class _HomeScreenState extends State<HomeScreen> {
   // Bumped after a new request was made (the Requests tab then reloads).
   final requestsReload = ValueNotifier<int>(0);
 
+  static const _tabNames = ['Requests', 'Marketplace', 'Student space', 'Profile'];
+
   void selectTab(int i) {
     setState(() => tab = i);
+    AppAnalytics.screen(_tabNames[i]);
     if (i == 1) marketplaceReload.value++;
   }
 
@@ -79,6 +83,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // Covers the case where the app was already signed in from a previous
     // session (so AuthScreen's submit() never ran this time).
     setupPushNotifications();
+    AppAnalytics.screen('Requests'); // the first tab
     // The red number on every bell (live).
     NotificationCenter.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {

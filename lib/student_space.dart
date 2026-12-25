@@ -16,6 +16,7 @@ import 'wilayas.dart';
 import 'profile_setup.dart';
 import 'student_info.dart';
 import 'l10n.dart';
+import 'analytics.dart';
 import 'errors.dart';
 import 'notifications.dart';
 import 'association.dart';
@@ -1150,6 +1151,7 @@ class _AttestationScreenState extends State<AttestationScreen> {
         'passport_path': path,
         'entry_date': '${entry.year}-${two(entry.month)}-${two(entry.day)}',
       });
+      AppAnalytics.log('attestation_requested');
       await load();
       if (mounted) showSnack(context, tr('Request sent.'));
     } catch (e) {

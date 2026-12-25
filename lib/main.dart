@@ -12,6 +12,7 @@ import 'startup_sound.dart';
 import 'l10n.dart';
 import 'app_theme.dart';
 import 'app_icons.dart';
+import 'analytics.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,6 +28,9 @@ Future<void> main() async {
     url: supabaseUrl,
     anonKey: supabaseAnonKey,
   );
+
+  // Firebase Analytics: daily users, screens, actions (see analytics.dart).
+  unawaited(AppAnalytics.start());
 
   await AppSettings.load();
   await AppAssets.load();
@@ -47,6 +51,7 @@ class UniBridgeApp extends StatelessWidget {
         valueListenable: AppSettings.themeMode,
         builder: (context, themeMode, _) => MaterialApp(
           navigatorKey: appNavigatorKey, // lets a tapped notification open a chat
+          navigatorObservers: [analyticsObserver], // screen views for Analytics
           title: kAppName,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),

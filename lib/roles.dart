@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'config.dart';
 import 'l10n.dart';
+import 'analytics.dart';
 import 'offline.dart';
 
 // ---------------- My role ----------------
@@ -57,6 +58,7 @@ Future<MyRole> loadMyRole() async {
             rows.first['rep_wilaya']?.toString(),
           );
     Offline.save('role', {'role': role.role, 'rep_wilaya': role.repWilaya});
+    AppAnalytics.setRole(role.role);
     return role;
   } catch (e) {
     debugPrint('Could not load role: $e');

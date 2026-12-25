@@ -11,6 +11,7 @@ import 'push.dart' show openChatRequestId, clearNotificationBar;
 import 'chat_wallpaper.dart';
 import 'errors.dart';
 import 'l10n.dart';
+import 'analytics.dart';
 
 // While the exchange is running: confirm and "report a problem" are possible.
 const Set<String> kRunningStatuses = {
@@ -219,6 +220,7 @@ class _ChatScreenState extends State<ChatScreen> {
         'type': 'TEXT',
         'content': text,
       });
+      AppAnalytics.log('message_sent', {'kind': 'text'});
     } catch (e) {
       // Not sent: give the text back so it is not lost.
       if (mounted) {
@@ -335,6 +337,7 @@ class _ChatScreenState extends State<ChatScreen> {
         'content': '📷 Photo',
         'attachment_url': path,
       });
+      AppAnalytics.log('message_sent', {'kind': 'photo'});
       await notifyOtherPerson('📷 Photo');
     } catch (e) {
       if (mounted) {

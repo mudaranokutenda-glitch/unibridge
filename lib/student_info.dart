@@ -11,6 +11,7 @@ import 'roles.dart';
 import 'student_space.dart';
 import 'wilayas.dart';
 import 'l10n.dart';
+import 'analytics.dart';
 import 'errors.dart';
 
 // ---------------- Student space: contacts, guide, help, appointments --------
@@ -1390,6 +1391,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
         'requested_at': when.toUtc().toIso8601String(),
         'reason': reason.text.trim(),
       });
+      AppAnalytics.log('appointment_requested');
       if (mounted) showSnack(context, tr('Request sent to the Educational Attaché.'));
       load();
     } on PostgrestException catch (e) {

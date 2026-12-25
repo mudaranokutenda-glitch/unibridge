@@ -10,6 +10,7 @@ import 'request_row.dart';
 import 'wilayas.dart';
 import 'errors.dart';
 import 'l10n.dart';
+import 'analytics.dart';
 
 // ---------------- My requests (mine + matched) ----------------
 
@@ -48,6 +49,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
         'currency': currency,
         'creator_id': supabase.auth.currentUser!.id,
       });
+      AppAnalytics.log('request_created', {'type': type, 'currency': currency});
       if (mounted) Navigator.of(context).pop();
     } on PostgrestException catch (e) {
       // Messages written by the database (for example the limit of 3 open

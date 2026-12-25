@@ -10,6 +10,7 @@ import 'profiles.dart';
 import 'roles.dart';
 import 'wilayas.dart';
 import 'l10n.dart';
+import 'analytics.dart';
 import 'errors.dart';
 
 // ---------------- AZSA association: affiliation fee and meetings ----------------
@@ -205,6 +206,7 @@ class _AffiliationScreenState extends State<AffiliationScreen> {
           'amount_dzd': fee,
           'receipt_path': path,
         });
+        AppAnalytics.log('affiliation_receipt_sent');
       } catch (e) {
         // Do not leave a receipt without its payment row.
         await supabase.storage.from('affiliation-receipts').remove([path]);
@@ -1031,6 +1033,7 @@ class _MeetingEditorScreenState extends State<MeetingEditorScreen> {
     try {
       if (widget.existing == null) {
         await supabase.from('meetings').insert(data);
+        AppAnalytics.log('meeting_created');
       } else {
         await supabase
             .from('meetings')

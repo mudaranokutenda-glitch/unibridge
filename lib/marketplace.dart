@@ -8,6 +8,7 @@ import 'config.dart';
 import 'app_theme.dart';
 import 'profiles.dart';
 import 'l10n.dart';
+import 'analytics.dart';
 import 'errors.dart';
 import 'notifications.dart';
 import 'offline.dart';
@@ -467,6 +468,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       // which is the undo.
       setState(() => l['is_sold'] = sold);
       messenger.hideCurrentSnackBar();
+      if (sold) AppAnalytics.log('listing_sold');
     } catch (e) {
       messenger.showSnackBar(SnackBar(
           content: Text(tr('Could not update: {error}',
@@ -1270,6 +1272,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
           ...values,
           'seller_id': supabase.auth.currentUser!.id,
         });
+        AppAnalytics.log('listing_created');
       }
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
